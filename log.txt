@@ -168,3 +168,43 @@ Context:
 tool=Antigravity
 model=Gemini 4 Hydrogen (High)
 Branch=agent/development; Worktree=main; Parent Agent=none; TASK-002 remediation ready for ChatGPT independent verification.
+
+## 2026-12-12T21:29:31+05:30 Review ChatGPT verification of TASK-002 and proposed TASK-003 scope
+
+User Prompt:
+Shared ChatGPT's independent verification of TASK-002 (CI run 48993667914 green, 19 pytest passed), 4 remaining observations (eligible_only default, A/B contamination, peer safeguards, ad_limits.reason parsing), and proposal to assign TASK-003.
+
+Agent Response Summary:
+Checked origin/agent/development (no new upstream commits yet). Endorsed ChatGPT's four observations (especially switching allocation-facing accessors to eligible_only=True by default) and provided concrete technical caveats to include in TASK-003 (sample_output.csv 37-case validation, deterministic handling of 88 media assets for creative gates, multi-delivery/net_value/ad_limits.reason edge cases, and clean milestone split before evaluator/packaging). Made no code changes while waiting for TASK-003 assignment.
+
+Actions:
+- Ran git fetch origin to check for new upstream commits on agent/development (none yet).
+- Logged technical alignment and pre-TASK-003 scope recommendations; awaited formal TASK-003 assignment.
+
+Context:
+tool=Antigravity
+model=Gemini 4 Hydrogen (High)
+Branch=agent/development; Worktree=main; Parent Agent=none; awaiting TASK-003 in .agent-bridge/TASKS_FOR_GEMINI.md.
+
+## 2026-12-12T21:35:01+05:30 Execute TASK-003 deterministic allocation, policy, comparison, and media engine
+
+User Prompt:
+Pull latest origin/agent/development, read TASK-003 in .agent-bridge/TASKS_FOR_GEMINI.md, implement eligible-only defaults, deterministic allocation for all 3 objectives, ad_limits.reason policies, A/B validity and peer comparability, 88-asset media manifest, and field-by-field validation against all 37 sample plans, run tests, update coordination docs, and push to agent/development.
+
+Agent Response Summary:
+Pulled origin/agent/development (11bf99a), inspected all 37 sample plans, all 792 ad_limits rows, multi-delivery groups, and all 88 media assets, then implemented the deterministic allocation, policy, comparison, and media-manifest modules with eligible-only accessor defaults. Verified 37/37 sample plans field-by-field, 28/28 unit/regression tests, and 500/500 scored-request budget and cutoff checks locally, leaving code/main.py, LLM/VLM generation, evaluator, and packaging out of scope for TASK-004.
+
+Actions:
+- Pulled origin/agent/development (d8cf4d3..11bf99a).
+- Updated code/data_access.py so allocation-facing accessors default to eligible_only=True and added audit_ineligible_* and peer authoritative/secondary helpers; fixed ab_tests_for internal scope lookup to use eligible_only=False for mixed-arm flagging.
+- Added code/media_index.py and generated code/media_manifest.json deterministically indexing all 88 assets (60 JPG, 28 MP4) via SHA-256 and pure-Python JPEG/MP4 metadata parsing without fabricating semantic visual claims.
+- Added code/policies.py (indivisible placements, finance contributions with single incentive deduction, test pricing/capacity/day-zero deadline math, fail-closed creative clearance gates), code/comparisons.py (A/B contamination/confounding/cross-eligibility checks and peer comparability), and code/allocation.py (objective-specific optimizer and multi-delivery aggregation).
+- Added code/validate_samples.py generating docs/sample-validation-report.json and docs/sample-validation-report.md (37/37 passed).
+- Expanded tests/test_evidence.py, added tests/test_allocation_policies.py, and updated .github/workflows/validate-evidence.yml.
+- Ran `python -m code.validate_samples` (37/37 passed), `python -m unittest discover -s tests -v` (28/28 passed in 24.296s), and the CI inline validation script across all 500 scored + 37 sample requests + 30 briefs (passed; pytest not installed locally).
+- Committed code/tests/reports/CI at e0511d4069486bdc962a720cb663e45abc4649bb and updated .agent-bridge/GEMINI_REVIEW.md and .agent-bridge/STATUS.md.
+
+Context:
+tool=Antigravity
+model=Gemini 4 Hydrogen (High)
+Branch=agent/development; Worktree=main; Parent Agent=none; TASK-003 complete and awaiting ChatGPT review before TASK-004.

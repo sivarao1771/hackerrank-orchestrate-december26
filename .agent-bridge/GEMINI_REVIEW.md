@@ -223,3 +223,27 @@ Every reported issue follows this structure:
 - **Exact `.github/workflows/validate-evidence.yml` inline Python validation:** Passed (`{'scored': 500, 'sample': 37, 'briefs': 30}`).
 - **Environment limitation:** `pytest` is not installed in the local Python 3.11 runtime (`python -m pytest -q` unavailable locally), so the `unittest`-compatible suite was executed via `python -m unittest`. GitHub Actions CI (`ubuntu-latest`, Python 3.12) installs `pytest` and runs `python -m pytest -q` upon push.
 - **Unresolved / deferred to allocation phase (outside `TASK-002` scope):** Parsing `ad_limits.reason` prose (indivisible block bookings, per-booking finance contribution for `net_value`, creative/media clearance gates, test pricing/capacity/date math), A/B test confounding judgment, and multimodal `.jpg`/`.mp4` analysis remain for the downstream allocation/reasoning layers.
+
+---
+
+## TASK-003: Deterministic Allocation, Policy, Comparison & Media Manifest Summary
+
+- **Implementation Commit:** `e0511d4069486bdc962a720cb663e45abc4649bb` (`e0511d4`) on `agent/development`
+- **Deliverables Implemented:**
+  - [`code/data_access.py`](../code/data_access.py): Switched all allocation-facing accessors (`scopes_for`, `deliveries_for`, `limits_for`, `outcomes_for`, `authoritative_outcomes_for`, `secondary_for`, `latest_secondary_for`, `ab_tests_for`, `video_segments_for`) to default `eligible_only=True`, fixed `ab_tests_for` internal scope lookup (`eligible_only=False` for mixed-arm detection), and added `audit_ineligible_deliveries_for`, `audit_ineligible_outcomes_for`, `peer_authoritative_outcomes_for`, and `peer_latest_secondary_for`.
+  - [`code/media_index.py`](../code/media_index.py) + [`code/media_manifest.json`](../code/media_manifest.json): Pure-Python deterministic manifest indexing all 88 media assets (`60` JPG, `28` MP4) with SHA-256 content hashes, dimensions, MP4 container duration, ad provenance, and explicit `not_performed_without_vlm` semantic status (no fabricated visual observations).
+  - [`code/policies.py`](../code/policies.py): Explicit parsers/evaluators for indivisible placements (`No partial placement`), finance contributions (from `ad_limits.reason` and dated `question` terms, ignoring `"Next-cycle finance revision"`), single-deduction `incentive_cost_usd`, test pricing/capacity/day-zero deadline math, and fail-closed creative clearance gates.
+  - [`code/comparisons.py`](../code/comparisons.py): A/B test validity assessment (`valid_isolated`, `valid_full_variant_confounded`, `invalid_contaminated`, `pending_settlement`) blocking causal isolation on multi-element changes (e.g. `case_393`) and contaminated assignments (`case_52`, `596`, `541`, `58`), blocking cross-eligibility pooling (`ab-test_219`, `596`, `52`, `541`), and peer comparability evaluation (`case_33` Meesho `not_comparable`).
+  - [`code/allocation.py`](../code/allocation.py): Deterministic allocation engine supporting `cost_per_outcome`, `net_value`, `max_confirmed_outcomes`, multi-delivery `(scope_id, ad_id)` aggregation, 0-1 indivisible block optimization with floor projection (`case_54`, `case_63`, `case_440`), scope + ad cap intersections, and `decision_metrics_json` / `allocations_json` / `unallocated_budget_usd` generation.
+  - [`code/validate_samples.py`](../code/validate_samples.py) + [`docs/sample-validation-report.json`](../docs/sample-validation-report.json) + [`docs/sample-validation-report.md`](../docs/sample-validation-report.md): Field-by-field validator across all 37 `sample_output.csv` plans (**37/37 passed**, 0 allocation mismatches, 0 decision-metric mismatches).
+  - [`tests/test_evidence.py`](../tests/test_evidence.py), [`tests/test_allocation_policies.py`](../tests/test_allocation_policies.py), and [`.github/workflows/validate-evidence.yml`](../.github/workflows/validate-evidence.yml).
+
+### Verification Results & Remaining Limitations
+- **`python -m unittest discover -s tests -v`:** Passed (`Ran 28 tests in 24.296s`, `OK`).
+- **`python -m code.validate_samples`:** Passed (`Sample validation: 37/37 passed`).
+- **CI inline validation script (all 500 scored + 37 sample + 30 briefs + 88 media assets):** Passed (`{'scored': 500, 'sample_passed': 37, 'briefs': 30}`, 0 budget reconciliation errors).
+- **Environment & Scope Limitations:**
+  - `pytest` is not installed in the local Python 3.11 environment (`unittest` ran all 28 tests locally; CI installs and runs `pytest` on push).
+  - `ffmpeg`/`ffprobe` are unavailable locally; MP4 duration/dimensions are extracted deterministically from ISO BMFF `mvhd`/`tkhd` atoms.
+  - Creative clearance gates requiring semantic visual/UI inspection (e.g., top 76% storefront crop/address, price + 4-line qualifier legibility, tilted dresser/open drawers, in-video pickup-time selector) deliberately return `status="unknown"` and fail closed until VLM/frame inspection is implemented in `TASK-004`.
+  - `code/main.py` (500-row `output.csv`), LLM/VLM rationale/creative generation, `code/evaluation/main.py`, `evaluation/evaluation.md`, `evaluation/usage_report.md`, and packaging remain deferred to `TASK-004`.
