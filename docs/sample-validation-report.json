@@ -1,4 +1,14 @@
 {
+  "validation_scope": "deterministic_fields_only",
+  "deferred_to_task_004": [
+    "creative_recommendations_json.proposed_change",
+    "creative_recommendations_json.reason",
+    "creative_recommendations_json.visual_prose_reference",
+    "comparisons_json.finding_prose",
+    "comparisons_json.proposed_test_prose",
+    "evidence_refs_json.detail_prose",
+    "rationale"
+  ],
   "total_cases": 37,
   "passed_cases": 37,
   "failed_cases": 0,
@@ -8,9 +18,32 @@
       "campaign_id": "campaign_03",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_12",
@@ -47,19 +80,54 @@
       "actual_unallocated_usd": 15,
       "decision_metric_count": 4,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": [
-        "ab-test_01: valid_isolated"
-      ]
+      "dm_notes": [
+        "('ad_12', 'scope_110'): reference omits spend_usd/qualifying_outcomes (engine includes them)",
+        "('ad_12', 'scope_29'): reference omits spend_usd/qualifying_outcomes (engine includes them)",
+        "('ad_13', 'scope_110'): reference omits spend_usd/qualifying_outcomes (engine includes them)",
+        "('ad_13', 'scope_29'): reference omits spend_usd/qualifying_outcomes (engine includes them)"
+      ],
+      "comp_mismatches": [],
+      "comp_notes": [
+        "ab-test_01: arms=['arm_01', 'arm_02'], validity=valid_isolated"
+      ],
+      "creative_mismatches": [],
+      "creative_notes": [
+        "video-segment_02: 3000-4000ms verified"
+      ],
+      "evidence_refs_checked": 13,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_02",
       "campaign_id": "campaign_01",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_05",
@@ -96,17 +164,45 @@
       "actual_unallocated_usd": 17,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 26,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_03",
       "campaign_id": "campaign_02",
       "objective": "max_confirmed_outcomes",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_06",
@@ -129,17 +225,45 @@
       "actual_unallocated_usd": 112,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 25,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_04",
       "campaign_id": "campaign_03",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_16",
@@ -162,17 +286,45 @@
       "actual_unallocated_usd": 84,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 25,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_05",
       "campaign_id": "campaign_04",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_21",
@@ -209,17 +361,45 @@
       "actual_unallocated_usd": 21,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 25,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_06",
       "campaign_id": "campaign_05",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_27",
@@ -256,17 +436,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_07",
       "campaign_id": "campaign_06",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_31",
@@ -303,17 +511,45 @@
       "actual_unallocated_usd": 57,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_08",
       "campaign_id": "campaign_07",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_36",
@@ -336,17 +572,45 @@
       "actual_unallocated_usd": 49,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 24,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_09",
       "campaign_id": "campaign_08",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_38",
@@ -383,17 +647,45 @@
       "actual_unallocated_usd": 36,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 23,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_10",
       "campaign_id": "campaign_09",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_41",
@@ -430,17 +722,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_11",
       "campaign_id": "campaign_10",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_47",
@@ -477,17 +797,45 @@
       "actual_unallocated_usd": 56,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 22,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_12",
       "campaign_id": "campaign_11",
       "objective": "net_value",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_53",
@@ -524,34 +872,90 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_13",
       "campaign_id": "campaign_12",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [],
       "actual_allocations": [],
       "expected_unallocated_usd": 200.0,
       "actual_unallocated_usd": 200,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_14",
       "campaign_id": "campaign_13",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_59",
@@ -588,17 +992,45 @@
       "actual_unallocated_usd": 3,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 26,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_15",
       "campaign_id": "campaign_14",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_63",
@@ -621,17 +1053,45 @@
       "actual_unallocated_usd": 101,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_16",
       "campaign_id": "campaign_15",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_69",
@@ -682,17 +1142,45 @@
       "actual_unallocated_usd": 36,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 23,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_17",
       "campaign_id": "campaign_16",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_73",
@@ -729,17 +1217,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 27,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_18",
       "campaign_id": "campaign_17",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_76",
@@ -776,17 +1292,45 @@
       "actual_unallocated_usd": 54,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_19",
       "campaign_id": "campaign_18",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_82",
@@ -809,17 +1353,45 @@
       "actual_unallocated_usd": 101,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_20",
       "campaign_id": "campaign_19",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_87",
@@ -856,17 +1428,45 @@
       "actual_unallocated_usd": 23,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 25,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_21",
       "campaign_id": "campaign_20",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_92",
@@ -903,17 +1503,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_22",
       "campaign_id": "campaign_21",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_99",
@@ -950,17 +1578,45 @@
       "actual_unallocated_usd": 44,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 23,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_23",
       "campaign_id": "campaign_22",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_103",
@@ -983,17 +1639,45 @@
       "actual_unallocated_usd": 60,
       "decision_metric_count": 10,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 25,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_24",
       "campaign_id": "campaign_23",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_107",
@@ -1030,17 +1714,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 22,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_25",
       "campaign_id": "campaign_24",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_113",
@@ -1063,17 +1775,45 @@
       "actual_unallocated_usd": 106,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 20,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_26",
       "campaign_id": "campaign_25",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_120",
@@ -1124,17 +1864,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 23,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_27",
       "campaign_id": "campaign_26",
       "objective": "net_value",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_124",
@@ -1171,17 +1939,45 @@
       "actual_unallocated_usd": 27,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_28",
       "campaign_id": "campaign_27",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_127",
@@ -1218,17 +2014,45 @@
       "actual_unallocated_usd": 23,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_29",
       "campaign_id": "campaign_28",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_132",
@@ -1251,17 +2075,45 @@
       "actual_unallocated_usd": 49,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_30",
       "campaign_id": "campaign_29",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_135",
@@ -1298,17 +2150,45 @@
       "actual_unallocated_usd": 36,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 23,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_31",
       "campaign_id": "campaign_30",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_139",
@@ -1345,17 +2225,45 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 8,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 21,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_32",
       "campaign_id": "campaign_22",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_102",
@@ -1378,19 +2286,48 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 2,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": [
-        "ab-test_32: valid_full_variant_confounded"
-      ]
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [
+        "ab-test_32: arms=['arm_01', 'arm_02'], validity=valid_full_variant_confounded"
+      ],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 11,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_33",
       "campaign_id": "campaign_19",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability",
+        "peer_comparability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_85",
@@ -1413,36 +2350,94 @@
       "actual_unallocated_usd": 0,
       "decision_metric_count": 1,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": [
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [
         "case_33 peer Meesho flagged not_comparable"
-      ]
+      ],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 8,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_34",
       "campaign_id": "campaign_03",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [],
       "actual_allocations": [],
       "expected_unallocated_usd": 0.0,
       "actual_unallocated_usd": 0,
       "decision_metric_count": 1,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [
+        "video-segment_473: 4000-7800ms verified"
+      ],
+      "evidence_refs_checked": 8,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_35",
       "campaign_id": "campaign_17",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_76",
@@ -1465,17 +2460,45 @@
       "actual_unallocated_usd": 20,
       "decision_metric_count": 2,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": []
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 12,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_636",
       "campaign_id": "campaign_30",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_139",
@@ -1498,19 +2521,47 @@
       "actual_unallocated_usd": 60,
       "decision_metric_count": 2,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": [
-        "proposed_test_fits_budget=True"
-      ]
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [
+        "proposed_test: avail=60.0, est=50.0, fits_budget=True"
+      ],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 10,
+      "missing_evidence_source_ids": []
     },
     {
       "case_id": "case_637",
       "campaign_id": "campaign_30",
       "objective": "cost_per_outcome",
       "passed": true,
+      "checked_deterministic_fields": [
+        "allocations_json",
+        "unallocated_budget_usd",
+        "budget_conservation",
+        "cap_compliance",
+        "decision_metrics_json.keys",
+        "decision_metrics_json.spend_usd_and_outcomes",
+        "decision_metrics_json.primary",
+        "decision_metrics_json.secondary",
+        "comparisons_json.structural_and_arm_ids",
+        "creative_recommendations_json.source_id_and_video_timestamps",
+        "evidence_refs_json.source_id_availability"
+      ],
+      "deferred_to_task_004": [
+        "creative_recommendations_json.proposed_change",
+        "creative_recommendations_json.reason",
+        "creative_recommendations_json.visual_prose_reference",
+        "comparisons_json.finding_prose",
+        "comparisons_json.proposed_test_prose",
+        "evidence_refs_json.detail_prose",
+        "rationale"
+      ],
       "alloc_match": true,
       "unalloc_match": true,
       "budget_reconciles": true,
+      "caps_respected": true,
       "expected_allocations": [
         {
           "ad_variant_id": "ad_139",
@@ -1533,10 +2584,15 @@
       "actual_unallocated_usd": 30,
       "decision_metric_count": 2,
       "dm_mismatches": [],
-      "policy_match": true,
-      "policy_notes": [
-        "proposed_test_fits_budget=False"
-      ]
+      "dm_notes": [],
+      "comp_mismatches": [],
+      "comp_notes": [
+        "proposed_test: avail=30.0, est=50.0, fits_budget=False"
+      ],
+      "creative_mismatches": [],
+      "creative_notes": [],
+      "evidence_refs_checked": 10,
+      "missing_evidence_source_ids": []
     }
   ]
 }

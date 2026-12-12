@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from code.allocation import plan_request
+from code.allocation import _derive_effective_ad_cap, plan_request
 from code.comparisons import evaluate_ab_comparisons_for_request, evaluate_peer_comparability
 from code.data_access import ChallengeData
 from code.media_index import build_media_manifest, load_or_build_media_manifest
@@ -18,7 +18,7 @@ from code.policies import (
     parse_indivisible_block,
     parse_test_feasibility,
 )
-from code.validate_samples import validate_all_samples
+from code.validate_samples import DEFERRED_TO_TASK_004, validate_all_samples
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,6 +38,8 @@ class AllocationPolicyTests(unittest.TestCase):
 
     def test_all_37_sample_plans_validate_field_by_field(self):
         report = validate_all_samples(REPO_ROOT)
+        self.assertEqual(report["validation_scope"], "deterministic_fields_only")
+        self.assertEqual(report["deferred_to_task_004"], DEFERRED_TO_TASK_004)
         self.assertEqual(report["total_cases"], 37)
         self.assertEqual(report["passed_cases"], 37, f"Failed cases: {[c for c in report['cases'] if not c['passed']]}")
 
@@ -55,6 +57,76 @@ class AllocationPolicyTests(unittest.TestCase):
             by_id["case_25"]["actual_allocations"],
             [{"ad_variant_id": "ad_113", "scope": {"scope_id": "scope_94"}, "allocation_usd": 65}],
         )
+
+    def test_zero_and_positive_remaining_capacity_and_mixed_block_caps(self):
+        # 1. Verify all 17 zero-capacity rows in ad_limits block funding
+        lim_df = self.data.tables["ad_limits"]
+        zero_caps = lim_df[lim_df["remaining_capacity"] == 0]
+        self.assertEqual(len(zero_caps), 17)
+        scopes_map = self.data.tables["case_scopes"].set_index("scope_id")["case_id"].to_dict()
+        for _, lrow in zero_caps.iterrows():
+            cid = scopes_map[lrow["scope_id"]]
+            plan = plan_request(self.data, self._ctx(cid), media_manifest=self.manifest)
+            for alloc in plan.allocations:
+                self.assertFalse(
+                    alloc["ad_variant_id"] == lrow["ad_id"] and alloc["scope"]["scope_id"] == lrow["scope_id"],
+                    f"Zero-capacity limit breached for {cid} {lrow['limit_id']}",
+                )
+
+        # 2. Positive remaining_capacity in case_01 (ad-limit_01: remaining_capacity=12, max_spend_usd=55.0)
+        p01 = plan_request(self.data, self._ctx("case_01"), media_manifest=self.manifest)
+        c_ad12 = next(c for c in p01.candidates if c.ad_id == "ad_12" and c.scope_id == "scope_110")
+        self.assertEqual(c_ad12.remaining_capacity, 12)
+        self.assertAlmostEqual(c_ad12.capacity_spend_cap_usd, 108.0)  # 12 * ($72 / 8)
+        self.assertAlmostEqual(c_ad12.effective_ad_cap_usd, 55.0)
+
+        # Synthetic tighter positive remaining_capacity=4 ($36 < $55) must bind spend at $36
+        cap_4, eff_4 = _derive_effective_ad_cap(55.0, 4, 72.0, 8, "confirmed")
+        self.assertAlmostEqual(cap_4, 36.0)
+        self.assertAlmostEqual(eff_4, 36.0)
+
+        # 3. Mixed divisible + indivisible path: block_price > ad_cap must reject block
+        orig_limits = self.data.tables["ad_limits"].copy()
+        try:
+            # In case_63, ad_28 has block_price $131; force an ad_limit cap of $100 on ad_28 and remove indiv on ad_29
+            mask_28 = (self.data.tables["ad_limits"]["scope_id"] == "scope_345") & (self.data.tables["ad_limits"]["ad_id"] == "ad_28")
+            self.data.tables["ad_limits"].loc[mask_28, "max_spend_usd"] = 100.0
+            self.data.tables["ad_limits"].loc[mask_28, "reason"] = (
+                "Signed indivisible booking for the next flight: $131 total, one market and ad. No partial placement."
+            )
+            mask_29 = (self.data.tables["ad_limits"]["scope_id"] == "scope_345") & (self.data.tables["ad_limits"]["ad_id"] == "ad_29")
+            self.data.tables["ad_limits"].loc[mask_29, "max_spend_usd"] = 40.0
+            self.data.tables["ad_limits"].loc[mask_29, "reason"] = "Divisible placement cap $40."
+            mixed_plan = plan_request(self.data, self._ctx("case_63"), media_manifest=self.manifest)
+            # ad_28 ($131 > $100 cap) must not be funded; ad_29 takes $40 and $105 stays unallocated
+            self.assertEqual(
+                mixed_plan.allocations,
+                [{"ad_variant_id": "ad_29", "scope": {"scope_id": "scope_345"}, "allocation_usd": 40}],
+            )
+            self.assertEqual(mixed_plan.unallocated_budget_usd, 105)
+        finally:
+            self.data.tables["ad_limits"] = orig_limits
+
+    def test_no_allocation_exceeds_effective_ceiling_across_all_537_requests(self):
+        for _, row in self.all_requests.iterrows():
+            ctx = self.data.request_context(row.to_dict())
+            plan = plan_request(self.data, ctx, media_manifest=self.manifest)
+            cand_map = {(c.ad_id, c.scope_id): c for c in plan.candidates}
+            scope_totals: dict[str, float] = {}
+            total_alloc = 0.0
+            for a in plan.allocations:
+                amt = float(a["allocation_usd"])
+                aid = a["ad_variant_id"]
+                sid = a["scope"]["scope_id"]
+                cand = cand_map[(aid, sid)]
+                total_alloc += amt
+                scope_totals[sid] = scope_totals.get(sid, 0.0) + amt
+                if cand.effective_ad_cap_usd is not None:
+                    self.assertLessEqual(amt, cand.effective_ad_cap_usd + 1e-6, f"{ctx.case_id} {aid}@{sid}")
+                if cand.scope_cap_usd is not None:
+                    self.assertLessEqual(scope_totals[sid], cand.scope_cap_usd + 1e-6, f"{ctx.case_id} {sid}")
+            self.assertLessEqual(total_alloc, ctx.budget_usd + 1e-6, ctx.case_id)
+            self.assertAlmostEqual(total_alloc + float(plan.unallocated_budget_usd), ctx.budget_usd, places=5)
 
     def test_indivisible_block_booking_and_no_partial_allocation(self):
         ctx_63 = self._ctx("case_63")
@@ -202,21 +274,70 @@ class AllocationPolicyTests(unittest.TestCase):
         self.assertEqual(ab_539.causal_validity, "valid_isolated")
         self.assertTrue(ab_539.can_claim_isolated_lift)
 
+        # ab-test_161 (clean deduplicated) vs ab-test_219 (automatic audience expansion -> invalid_contaminated)
+        ab_161 = evaluate_ab_comparisons_for_request(self.data, self._ctx("case_161"))[0]
+        self.assertEqual(ab_161.causal_validity, "valid_isolated")
+        self.assertTrue(ab_161.assignment_verified)
+
+        ab_219 = evaluate_ab_comparisons_for_request(self.data, self._ctx("case_219"))[0]
+        self.assertEqual(ab_219.causal_validity, "invalid_contaminated")
+        self.assertFalse(ab_219.assignment_verified)
+        self.assertFalse(ab_219.can_claim_isolated_lift)
+        self.assertTrue(ab_219.has_ineligible_arm_delivery)
+        self.assertFalse(ab_219.can_pool_arms)
+
         # Contaminated cohorts
         for cid in ("case_52", "case_596", "case_541", "case_58"):
             ab = evaluate_ab_comparisons_for_request(self.data, self._ctx(cid))[0]
             self.assertEqual(ab.causal_validity, "invalid_contaminated")
             self.assertFalse(ab.can_claim_isolated_lift)
 
-        # Cross-eligibility blocking
-        ab_219 = evaluate_ab_comparisons_for_request(self.data, self._ctx("case_219"))[0]
-        self.assertTrue(ab_219.has_ineligible_arm_delivery)
-        self.assertFalse(ab_219.can_pool_arms)
+        # Scan all 98 AB comparisons: none may have unverified assignment marked valid_isolated
+        seen_comps = {}
+        for _, row in self.all_requests.iterrows():
+            ctx = self.data.request_context(row.to_dict())
+            for ab in evaluate_ab_comparisons_for_request(self.data, ctx):
+                seen_comps[ab.comparison_id] = ab
+                if ab.causal_validity == "valid_isolated":
+                    self.assertTrue(ab.assignment_verified)
+        self.assertEqual(len(seen_comps), 98)
 
-        # Peer Meesho mismatch in case_33
+        # Synthetic positive vs unknown assignment wording fail-closed check
+        orig_ab = self.data.tables["ab_tests"].copy()
+        try:
+            mask_539 = self.data.tables["ab_tests"]["comparison_id"] == "ab-test_539"
+            self.data.tables["ab_tests"].loc[mask_539, "assignment_method"] = (
+                "Arm A and Arm B ran during the same week in New York."
+            )
+            uncertain = evaluate_ab_comparisons_for_request(self.data, self._ctx("case_539"))[0]
+            self.assertEqual(uncertain.causal_validity, "inconclusive_unverified_assignment")
+            self.assertFalse(uncertain.assignment_verified)
+            self.assertFalse(uncertain.can_claim_isolated_lift)
+            self.assertFalse(uncertain.can_pool_arms)
+        finally:
+            self.data.tables["ab_tests"] = orig_ab
+
+        # Peer Meesho mismatch in case_33 with 5-dimension checks
         peers_33 = evaluate_peer_comparability(self.data, self._ctx("case_33"))
         self.assertTrue(peers_33)
-        self.assertTrue(all(p.comparability == "not_comparable" for p in peers_33))
+        for p in peers_33:
+            self.assertEqual(p.comparability, "not_comparable")
+            self.assertEqual(p.dimension_checks["incentive"], "mismatch")
+
+        # Missing peer metadata (empty copy / missing window) must fail closed as not_comparable
+        orig_ads = self.data.tables["ads"].copy()
+        orig_sec = self.data.tables["secondary_reports"].copy()
+        try:
+            self.data.tables["ads"].loc[self.data.tables["ads"]["ad_source"] == "peer", "ad_copy"] = ""
+            self.data.tables["secondary_reports"] = self.data.tables["secondary_reports"].iloc[0:0]
+            peers_missing = evaluate_peer_comparability(self.data, self._ctx("case_33"))
+            self.assertTrue(peers_missing)
+            for p in peers_missing:
+                self.assertEqual(p.comparability, "not_comparable")
+                self.assertEqual(p.dimension_checks["measurement_window"], "unknown")
+        finally:
+            self.data.tables["ads"] = orig_ads
+            self.data.tables["secondary_reports"] = orig_sec
 
     def test_media_manifest_determinism(self):
         m1 = build_media_manifest(REPO_ROOT)

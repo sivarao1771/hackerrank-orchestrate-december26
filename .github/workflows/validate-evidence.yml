@@ -30,6 +30,7 @@ jobs:
           from pathlib import Path
           import pandas as pd
           from code.allocation import plan_request
+          from code.comparisons import evaluate_ab_comparisons_for_request
           from code.data_access import ChallengeData
           from code.evidence import VALID_STATUSES, settlement_status
           from code.media_index import load_or_build_media_manifest
@@ -48,6 +49,7 @@ jobs:
           for cid in sorted(all_reqs["campaign_id"].unique()):
               assert f"`{cid}`" in data.campaign_brief(cid)
 
+          ab_seen = {}
           for _, row in all_reqs.iterrows():
               ctx = data.request_context(row.to_dict())
               assert not data.scopes_for(ctx).empty
@@ -57,13 +59,24 @@ jobs:
               delivs = data.deliveries_for(ctx)
               assert (delivs["delivery_date"] <= ctx.as_of).all()
               plan = plan_request(data, ctx, media_manifest=manifest)
+              cand_map = {(c.ad_id, c.scope_id): c for c in plan.candidates}
+              for a in plan.allocations:
+                  c = cand_map[(a["ad_variant_id"], a["scope"]["scope_id"])]
+                  if c.effective_ad_cap_usd is not None:
+                      assert float(a["allocation_usd"]) <= c.effective_ad_cap_usd + 1e-6
               total = sum(float(a["allocation_usd"]) for a in plan.allocations) + float(plan.unallocated_budget_usd)
               assert abs(total - ctx.budget_usd) <= 1e-6
+              for ab in evaluate_ab_comparisons_for_request(data, ctx):
+                  ab_seen[ab.comparison_id] = ab
+                  if ab.causal_validity == "valid_isolated":
+                      assert ab.assignment_verified
+
+          assert len(ab_seen) == 98
 
           for _, r in data.tables["outcome_reports"].iterrows():
               assert settlement_status(r.to_dict(), pd.Timestamp("2026-12-31")) in VALID_STATUSES
           for _, r in data.tables["secondary_reports"].iterrows():
               assert settlement_status(r.to_dict(), pd.Timestamp("2026-12-31")) in VALID_STATUSES
 
-          print({"scored": len(data.requests), "sample_passed": sample_report["passed_cases"], "briefs": 30})
+          print({"scored": len(data.requests), "sample_passed": sample_report["passed_cases"], "briefs": 30, "ab_scanned": len(ab_seen)})
           PY

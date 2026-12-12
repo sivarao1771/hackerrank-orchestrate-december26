@@ -34,6 +34,27 @@ def _clean_amount(value: float) -> int | float:
     return rounded
 
 
+def _derive_effective_ad_cap(
+    ad_cap_usd: float | None,
+    remaining_capacity: int | None,
+    spend_usd: float,
+    qualifying_outcomes: int | None,
+    outcome_status: str,
+) -> tuple[float | None, float | None]:
+    """Combine max_spend_usd and remaining_capacity into an effective spend ceiling."""
+    capacity_spend_cap_usd: float | None = None
+    if remaining_capacity is not None:
+        if remaining_capacity <= 0:
+            capacity_spend_cap_usd = 0.0
+        elif outcome_status == "confirmed" and qualifying_outcomes is not None and qualifying_outcomes > 0 and spend_usd > 0:
+            unit_cost = spend_usd / float(qualifying_outcomes)
+            capacity_spend_cap_usd = round(float(remaining_capacity) * unit_cost, 2)
+
+    caps = [c for c in (ad_cap_usd, capacity_spend_cap_usd) if c is not None]
+    effective_ad_cap_usd = min(caps) if caps else None
+    return capacity_spend_cap_usd, effective_ad_cap_usd
+
+
 @dataclass(frozen=True)
 class CandidateEvaluation:
     scope_id: str
@@ -46,6 +67,8 @@ class CandidateEvaluation:
     scope_cap_usd: float | None
     ad_cap_usd: float | None
     remaining_capacity: int | None
+    capacity_spend_cap_usd: float | None
+    effective_ad_cap_usd: float | None
     is_indivisible: bool
     block_price_usd: float | None
     creative_clearances: tuple[CreativeClearanceResult, ...]
@@ -180,7 +203,7 @@ def evaluate_candidates(
         clearances: list[CreativeClearanceResult] = []
         if lim_row is not None:
             lim_dict = {**lim_row, "scope_id": scope_id, "ad_id": ad_id}
-            ad_cap = float(lim_dict["max_spend_usd"])
+            ad_cap = None if pd.isna(lim_dict.get("max_spend_usd")) else float(lim_dict["max_spend_usd"])
             rem_cap = None if pd.isna(lim_dict.get("remaining_capacity")) else int(lim_dict["remaining_capacity"])
             indiv = parse_indivisible_block(lim_dict)
             is_indiv = indiv.is_indivisible
@@ -193,6 +216,14 @@ def evaluate_candidates(
                 media_manifest=media_manifest,
                 video_segments_df=deliv_vsegs,
             )
+
+        capacity_spend_cap, effective_ad_cap = _derive_effective_ad_cap(
+            ad_cap_usd=ad_cap,
+            remaining_capacity=rem_cap,
+            spend_usd=spend_usd,
+            qualifying_outcomes=qualifying_outcomes,
+            outcome_status=outcome_status,
+        )
 
         # Primary metric calculation
         exclusions: list[str] = []
@@ -269,6 +300,15 @@ def evaluate_candidates(
             exclusions.append("ad_limit_zero")
         if rem_cap is not None and rem_cap <= 0:
             exclusions.append("remaining_capacity_zero")
+        if effective_ad_cap is not None and effective_ad_cap <= 0:
+            exclusions.append("effective_ad_cap_zero")
+        if is_indiv:
+            if block_price is None or block_price <= 0:
+                exclusions.append("invalid_indivisible_block_price")
+            elif effective_ad_cap is not None and block_price > effective_ad_cap:
+                exclusions.append("indivisible_block_exceeds_effective_ad_cap")
+            elif scope_cap is not None and block_price > scope_cap:
+                exclusions.append("indivisible_block_exceeds_scope_cap")
         for cl in clearances:
             if cl.status != "pass":
                 exclusions.append(f"creative_clearance_{cl.status}:{cl.gate_name}")
@@ -285,6 +325,8 @@ def evaluate_candidates(
                 scope_cap_usd=scope_cap,
                 ad_cap_usd=ad_cap,
                 remaining_capacity=rem_cap,
+                capacity_spend_cap_usd=capacity_spend_cap,
+                effective_ad_cap_usd=effective_ad_cap,
                 is_indivisible=is_indiv,
                 block_price_usd=block_price,
                 creative_clearances=tuple(clearances),
@@ -297,6 +339,23 @@ def evaluate_candidates(
     return evaluations
 
 
+def _indivisible_fits(
+    cand: CandidateEvaluation,
+    rem_budget: float,
+    rem_scope_cap: float,
+) -> bool:
+    if cand.block_price_usd is None or cand.block_price_usd <= 0:
+        return False
+    price = float(cand.block_price_usd)
+    if price > rem_budget + 1e-9:
+        return False
+    if price > rem_scope_cap + 1e-9:
+        return False
+    if cand.effective_ad_cap_usd is not None and price > float(cand.effective_ad_cap_usd) + 1e-9:
+        return False
+    return True
+
+
 def _allocate_indivisible(
     fundable: list[CandidateEvaluation],
     budget_usd: float,
@@ -306,9 +365,11 @@ def _allocate_indivisible(
     feasible = [
         c
         for c in fundable
-        if c.block_price_usd is not None
-        and c.block_price_usd <= budget_usd
-        and (c.scope_cap_usd is None or c.block_price_usd <= c.scope_cap_usd)
+        if _indivisible_fits(
+            c,
+            rem_budget=budget_usd,
+            rem_scope_cap=float("inf") if c.scope_cap_usd is None else float(c.scope_cap_usd),
+        )
     ]
     if not feasible:
         return []
@@ -334,7 +395,6 @@ def _allocate_indivisible(
             }
         ]
 
-    # Exact subset search over small indivisible candidate sets (respecting scope_cap_usd & budget_usd)
     best_subset: list[CandidateEvaluation] = []
     best_score = (float("-inf"), 0.0)
 
@@ -351,7 +411,8 @@ def _allocate_indivisible(
         cand = feasible[idx]
         price = float(cand.block_price_usd or 0.0)
         used = scope_used.get(cand.scope_id, 0.0)
-        if price <= rem_b and (cand.scope_cap_usd is None or used + price <= cand.scope_cap_usd):
+        sc_rem = float("inf") if cand.scope_cap_usd is None else max(0.0, float(cand.scope_cap_usd) - used)
+        if _indivisible_fits(cand, rem_budget=rem_b, rem_scope_cap=sc_rem):
             scope_used[cand.scope_id] = used + price
             chosen.append(cand)
             backtrack(idx + 1, rem_b - price, scope_used, chosen)
@@ -388,17 +449,21 @@ def plan_request(
             ordered = sorted(fundable, key=lambda c: c.efficiency_sort_key)
             rem_budget = float(request.budget_usd)
             rem_scope: dict[str, float] = {}
+            single_block, _ = question_requires_single_block_and_floor_projection(request.question)
+            indiv_used = False
             for cand in ordered:
                 if rem_budget <= 0:
                     break
-                if cand.is_indivisible:
-                    price = float(cand.block_price_usd or 0.0)
-                    sc_rem = (
-                        float("inf")
-                        if cand.scope_cap_usd is None
-                        else rem_scope.get(cand.scope_id, cand.scope_cap_usd)
+                if cand.scope_id not in rem_scope:
+                    rem_scope[cand.scope_id] = (
+                        float("inf") if cand.scope_cap_usd is None else float(cand.scope_cap_usd)
                     )
-                    if price <= rem_budget and price <= sc_rem:
+                sc_rem = rem_scope[cand.scope_id]
+                if cand.is_indivisible:
+                    if single_block and indiv_used:
+                        continue
+                    if _indivisible_fits(cand, rem_budget=rem_budget, rem_scope_cap=sc_rem):
+                        price = float(cand.block_price_usd or 0.0)
                         allocations.append(
                             {
                                 "ad_variant_id": cand.ad_id,
@@ -407,16 +472,13 @@ def plan_request(
                             }
                         )
                         rem_budget -= price
-                        if cand.scope_cap_usd is not None:
+                        if sc_rem != float("inf"):
                             rem_scope[cand.scope_id] = sc_rem - price
+                        indiv_used = True
                     continue
 
-                if cand.scope_id not in rem_scope:
-                    rem_scope[cand.scope_id] = (
-                        float("inf") if cand.scope_cap_usd is None else float(cand.scope_cap_usd)
-                    )
-                ad_cap = float("inf") if cand.ad_cap_usd is None else float(cand.ad_cap_usd)
-                amount = min(rem_budget, rem_scope[cand.scope_id], ad_cap)
+                eff_cap = float("inf") if cand.effective_ad_cap_usd is None else float(cand.effective_ad_cap_usd)
+                amount = min(rem_budget, sc_rem, eff_cap)
                 if amount > 0:
                     allocations.append(
                         {
@@ -426,8 +488,8 @@ def plan_request(
                         }
                     )
                     rem_budget -= amount
-                    if rem_scope[cand.scope_id] != float("inf"):
-                        rem_scope[cand.scope_id] -= amount
+                    if sc_rem != float("inf"):
+                        rem_scope[cand.scope_id] = sc_rem - amount
 
     total_allocated = sum(float(a["allocation_usd"]) for a in allocations)
     unallocated = _clean_amount(max(0.0, float(request.budget_usd) - total_allocated))
@@ -444,7 +506,6 @@ def plan_request(
         for c in candidates
     ]
 
-    # Parse any test pricing/capacity/deadline feasibility rules from active ad_limits
     lims_df = data.limits_for(request, eligible_only=True, active_only=True)
     test_options: list[TestSlotOption] = []
     if not lims_df.empty:
