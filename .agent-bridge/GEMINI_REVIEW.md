@@ -19,4 +19,177 @@ Every reported issue follows this structure:
 
 ## Reviews
 
-_No reviews performed yet. Awaiting `TASK-001` in `TASKS_FOR_GEMINI.md`._
+## TASK-001: Independent Review of Evidence-Access Foundation
+
+- **Reviewed Branch / HEAD:** `agent/development` at `8815f94` (code under review from `3c3fd8c`)
+- **Files Inspected:** `code/data_access.py`, `code/evidence.py`, `code/__init__.py`, `tests/test_evidence.py`, `docs/dataset-evidence-audit.md`, `.github/workflows/validate-evidence.yml`, plus all 8 SQLite databases, CSVs, and 30 campaign briefs in `dataset/`.
+- **Overall Assessment:** The temporal filtering structure (`<= request.as_of`) in `ChallengeData` is a solid start, **but there are 2 Critical and 6 High verified bugs/gaps** in `code/data_access.py`, `code/evidence.py`, and `tests/test_evidence.py` that will silently corrupt metric statuses, drop signed reconciliations in favor of operational dashboard exports, crash on campaign brief lookup, and omit peer/creative/request fields needed for scored cases.
+
+---
+
+### Prioritized Findings
+
+#### 1. `latest_reported_snapshot` discards signed reconciliations when a newer operational dashboard export exists (`case_164`, `case_323`)
+- **Task ID:** `TASK-001`
+- **Severity:** `Critical`
+- **Classification:** `Verified Bug`
+- **Location:** `code/evidence.py:7-28`; dataset records `outcome_reports` for `case_164` (`delivery_923`) and `case_323` (`delivery_1061`).
+- **What is wrong:** `latest_reported_snapshot` deduplicates purely by `sort_values([*keys, reported_column]).drop_duplicates(keys, keep="last")`. It ignores `measurement_definition` precedence.
+- **Why it matters to the challenge score:** In `case_164` and `case_323` (`as_of = 2026-01-29`), an un-reconciled `Operational dashboard export` (`count = 27`) was published on `2026-01-29` *after* the authoritative `Signed seven-day reconciliation` (`2026-01-26` `count = 23` in `case_164`; `2026-01-28` `count = 13` in `case_323`). Both request prompts explicitly state that the latest *signed seven-day reconciliation* controls the decision and the operational export includes duplicate households and pending checks. Taking `keep="last"` by `reported_on` selects `27` instead of `23` / `13`.
+- **Supporting evidence:**
+  - `case_164` / `delivery_923`: `2026-01-26` (`count=23`, `"Signed seven-day reconciliation..."`) vs `2026-01-29` (`count=27`, `"Operational dashboard export. Rolling 14-day request submissions at refresh time. Includes repeated household submissions and pending model checks."`).
+  - `case_323` / `delivery_1061`: `2026-01-26` (`count=23`) -> `2026-01-28` (`count=13`, `"Signed seven-day reconciliation... Signed review replacing the cumulative snapshot..."`) -> `2026-01-29` (`count=27`, operational export).
+- **Recommended correction:** Implement an explicit outcome snapshot resolver that separates authoritative/signed/final qualifying outcome reports from rolling operational dashboard exports and placeholders (`dashboard_display_count`), selecting the latest authoritative snapshot `<= as_of` rather than blindly taking `MAX(reported_on)`.
+- **Independent reproduction:** **Yes.** Executed `latest_reported_snapshot` via Python on `ChallengeData` for `case_164` and `case_323`; it returned `count = 27.0` (`Operational dashboard export`) for `delivery_923` and `delivery_1061`.
+
+#### 2. `settlement_status` always misclassifies `secondary_reports` rows because it reads nonexistent `"count"` key
+- **Task ID:** `TASK-001`
+- **Severity:** `Critical`
+- **Classification:** `Verified Bug`
+- **Location:** `code/evidence.py:30-35` vs `dataset/secondary_reports.sqlite` schema (`numerator`, `denominator`, `window_days`, `reported_on`, `settles_on`).
+- **What is wrong:** `settlement_status` executes `count = row.get("count")` (`code/evidence.py:31`). `secondary_reports` rows have `numerator` and `denominator`, not `count`. Therefore `count` is always `None` (`pd.isna(count)` is `True`), causing line 35 to return `"pending"` (when `settles_on` is `NaT` or `> as_of`) or `"unavailable"` (when `settles_on <= as_of`) for every single `secondary_reports` row — even fully settled ones.
+- **Why it matters to the challenge score:** If any downstream code calls `settlement_status` on secondary metrics, every settled secondary guardrail check is falsely treated as `"pending"` or `"unavailable"`, blocking valid ad allocations across all 500 cases.
+- **Supporting evidence:** `secondary_reports` columns: `['report_id', 'delivery_id', 'metric', 'numerator', 'denominator', 'window_days', 'reported_on', 'settles_on']`.
+- **Recommended correction:** Split `outcome_settlement_status` and `secondary_settlement_status` (checking `numerator` and `denominator > 0` for secondary reports, and distinguishing `numerator is None` with future `settles_on` as `"pending"` vs missing/zero denominator as `"unavailable"`).
+- **Independent reproduction:** **Yes.** Called `settlement_status` on `secondary-report_01` (`delivery_01`, `numerator=3.0`, `denominator=25`, `settles_on=NaT`, `as_of=2026-12-31`); it returned `"pending"`.
+
+#### 3. `campaign_brief` fails with `KeyError` on every campaign due to escaped backticks
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug`
+- **Location:** `code/data_access.py:92` (`if f"\`{campaign_id}\`" in content:`).
+- **What is wrong:** The format string contains literal backslash-backtick (`\`\``) instead of plain backticks (`` ` ``). Campaign brief markdown files contain ``- **Campaign ID** `campaign_01` `` (without backslashes).
+- **Why it matters to the challenge score:** Any pipeline step calling `ChallengeData.campaign_brief(...)` crashes immediately for all 30 campaigns.
+- **Supporting evidence:** Inspected `code/data_access.py:92` and `dataset/campaign_briefs/*.md`.
+- **Recommended correction:** Replace `f"\`{campaign_id}\`"` with `` f"`{campaign_id}`" `` (and optionally index briefs once at `__init__`).
+- **Independent reproduction:** **Yes.** `data.campaign_brief("campaign_01")` raised `KeyError: 'No campaign brief found for campaign_01'`.
+
+#### 4. `settlement_status` falsely marks incomplete dashboard rows as `"confirmed"`, misses signed reconciliations, and emits non-contract `"available"` status
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug`
+- **Location:** `code/evidence.py:38-42`, `code/evidence.py:51`; `dataset/output_json.md:19-23`.
+- **What is wrong:**
+  1. Line 40 checks `any(term in definition for term in ("final", "signed review", "reconciled", "settled"))`. This matches `"final"` inside **`"Session denominator for this dashboard. The final day is incomplete."`** (19 rows) and **`"Engaged sessions. The final day is a partial export..."`** (19 rows), returning **`"confirmed"`** for incomplete/partial data.
+  2. Line 40 fails to match `"Signed seven-day reconciliation..."` (because `"reconciled"` does not match `"reconciliation"` and `"signed review"` does not match `"Signed seven-day"`), returning `"available"`.
+  3. All 4,049 normal settled `outcome_reports` rows (`measurement_definition=None`, `settles_on=None`, integer `count`) and `ratio_metric` (`line 51`) return `"available"`, which is **not** in `dataset/output_json.md`'s allowed status enum (`confirmed`, `pending`, `unavailable`, `partial_window`, `projected`).
+- **Why it matters to the challenge score:** Emitting `"available"` in `decision_metrics_json` violates the output schema contract, and marking partial/incomplete exports as `"confirmed"` violates evidence truthfulness.
+- **Supporting evidence:** Audited all 4,571 `outcome_reports` rows: `38` partial/incomplete rows returned `"confirmed"`, `4` `"Signed seven-day reconciliation..."` rows returned `"available"`, and `4,049` settled `None`-definition rows returned `"available"`.
+- **Recommended correction:**
+  - Check negative/partial indicators (`"incomplete"`, `"partial"`, `"still open"`, `"pending"`, `"provisional"`, `"rolling"`) **before** positive settlement indicators (`"final"`, `"signed"`, `"reconcil"`, `"settled"`).
+  - Map settled records (`count` not null, `settles_on` null or `<= as_of`, no partial/pending caveat) to `"confirmed"`, not `"available"`.
+- **Independent reproduction:** **Yes.** Tested on `outcome-report_4211` (`"Session denominator for this dashboard. The final day is incomplete."`) -> returned `"confirmed"`; tested on `outcome-report_1879` (`"Signed seven-day reconciliation..."`) -> returned `"available"`.
+
+#### 5. `RequestContext` drops critical request fields (`decision_deadline`, `outcome_value_usd`, `incentive_cost_usd`, `question`)
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug`
+- **Location:** `code/data_access.py:27-50`.
+- **What is wrong:** `RequestContext` omits `decision_deadline`, `outcome_value_usd`, `incentive_cost_usd`, and `question` present in `marketing_requests.csv` and `sample_marketing_requests.csv`.
+- **Why it matters to the challenge score:**
+  - `net_value` requests (52 scored cases): 36 carry `outcome_value_usd` in CSV and 10 carry `incentive_cost_usd` in CSV.
+  - Proposed A/B test timing checks require `decision_deadline` (`fits_deadline` in `comparisons_json`).
+  - Request-specific instructions (stress tests, reopen recommendations, peer benchmark critiques, creative tasks) live in `question`.
+- **Supporting evidence:** CSV headers of `dataset/marketing_requests.csv` contain 13 columns; `RequestContext` captures 9.
+- **Recommended correction:** Add `question: str`, `decision_deadline: pd.Timestamp`, `outcome_value_usd: float | None`, and `incentive_cost_usd: float | None` (converting `NaN` to `None`) to `RequestContext`, and normalize `decision_deadline` in `_normalize_dates()`.
+- **Independent reproduction:** **Yes.** Inspected `code/data_access.py:27-50` and verified column counts in `marketing_requests.csv`.
+
+#### 6. `ChallengeData` has no accessors for `ads` metadata or peer deliveries (`case_scopes.case_id IS NULL`)
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug`
+- **Location:** `code/data_access.py:96-167`.
+- **What is wrong:** `scopes_for` filters `scopes["case_id"].astype(str) == request.case_id`, and all downstream methods (`deliveries_for`, `outcomes_for`, `secondary_for`, `ab_tests_for`, `video_segments_for`) restrict `delivery_id` via `scopes_for`. There are **no** methods to fetch `ads` rows (`ad_copy`, `cta`, `media_path`, `ad_source`, `brand`) or the **45 peer deliveries** (`case_scopes.case_id IS NULL`, `ads.ad_source == 'peer'`).
+- **Why it matters to the challenge score:** At least 26 scored questions explicitly reference peer brands, peer ads, or peer deliveries (e.g., `Anker soundcore`, `Best Buy`, `Dunkin’`, `Ford Pro UK`, `Gong cha Vietnam`, `Google Pixel`, `Lindt`, `Meesho`, `New Balance`, `Square`), and creative/multimodal checks require `ads.ad_copy`, `ads.cta`, and `ads.media_path`.
+- **Supporting evidence:** `case_scopes` has 45 `case_id IS NULL` rows linked to 45 `delivery_report` rows where `ads.ad_source == 'peer'`, joined to `ads.campaign_id == request.campaign_id`.
+- **Recommended correction:** Add `ads_for(request)` (or `ad_by_id`) and `peer_deliveries_for(request)` (joining `case_scopes.case_id.isna()` + `ads.campaign_id == request.campaign_id` + `delivery_date <= request.as_of`) plus peer outcome/secondary accessors filtered by `reported_on <= request.as_of`.
+- **Independent reproduction:** **Yes.** Inspected `code/data_access.py:96-167` and verified the 45 peer rows in `case_scopes.sqlite`, `delivery_report.sqlite`, and `ads.sqlite`.
+
+#### 7. Scope/delivery filtering alone is insufficient for `ad_limits`, `ab_tests`, `outcome_reports`, and `secondary_reports`
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug` (missing critical filtering/guardrails in the evidence layer)
+- **Location:** `code/data_access.py:96-156` and `code/evidence.py`.
+- **What is wrong:** Returning all rows matching `scope_id`/`delivery_id` and `<= as_of` leaves five major traps unguarded:
+  1. **Ineligible scopes (`eligible == 0`):** `scopes_for` and `deliveries_for` mix `eligible == 1` and `eligible == 0` scopes (467 `eligible=0` deliveries across 332 scored cases, including 42 funnel-only historical benchmark deliveries).
+  2. **Contaminated `ab_tests` arm pooling:** 4 scored A/B comparisons (`ab-test_219`, `ab-test_596`, `ab-test_52`, `ab-test_541`) include BOTH an `eligible == 1` delivery and an `eligible == 0` delivery inside `arm_02`. Calling `ab_tests_for` and aggregating by `arm_id` would pool ineligible deliveries into the arm.
+  3. **Event stage/name mixing in `outcomes_for`:** Returns all `event`s (`funnel`, `dashboard_display_count`, and `outcome`), not filtered to `request.success_event`.
+  4. **Metric mixing in `secondary_for`:** 20 deliveries have 2 distinct `metric` names (e.g., `delivery_946`, `delivery_947` in `case_189`); `secondary_for` does not filter by `request.secondary_metric`.
+  5. **Dated `ad_limits` snapshots & `reason` constraints:** `limits_for` returns all `<= as_of` revisions (`194` `(scope_id, ad_id)` pairs have 2–3 rows) without selecting the active limit or surfacing `remaining_capacity`, indivisible block rules, per-booking finance contribution, or creative clearance rules in `reason`.
+- **Why it matters to the challenge score:** Failing to isolate these in the evidence layer causes budget allocations to ineligible scopes, pooling errors in A/B comparisons, wrong denominator/metric picks, and missed cap/finance/creative rules.
+- **Supporting evidence:** Direct SQLite/Python verification across all 500 scored requests (`ab-test_219` `arm_02` spans `scope_137` `eligible=1` and `scope_139` `eligible=0`; `case_189` `delivery_947` has both `workflow_verification_failure_rate` and `correct_practice_org_share_of_workflow_starts`).
+- **Recommended correction:** Add explicit helper methods/filters for: `eligible_scopes_for`, `outcomes_for(..., event=request.success_event)`, `secondary_for(..., metric=request.secondary_metric)`, active `latest_limit_per_scope_ad` (using `(effective_on, reported_on)`), and A/B test arm validation joining `case_scopes.eligible` + `assignment_method` caveats.
+- **Independent reproduction:** **Yes.** Reproduced the multi-metric and multi-scope A/B test records directly from `dataset/*.sqlite`.
+
+#### 8. `ratio_metric` conflates pending secondary reports with `"unavailable"` and emits `"available"`
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug`
+- **Location:** `code/evidence.py:44-51`.
+- **What is wrong:** `ratio_metric(numerator, denominator)` returns `{"value": None, "status": "unavailable"}` whenever `pd.isna(numerator)` — even when the secondary report is **pending** (`settles_on > request.as_of`, which `output_json.md:20` and `sample_output.csv` `case_01`–`case_05` require to be `"pending"`). It also returns `"available"` instead of `"confirmed"` when settled, and has no support for `partial_window` or `projected`.
+- **Why it matters to the challenge score:** Emitting `"unavailable"` instead of `"pending"` (and `"available"` instead of `"confirmed"`) directly mismatches `dataset/output_json.md` and `sample_output.csv`.
+- **Supporting evidence:** `sample_output.csv` `case_01` (`ad_12`, `scope_29`): `"value": null, "status": "pending", "meets_limit": null`.
+- **Recommended correction:** Compute `secondary_metric_status(row, request_as_of)` first (handling `pending` when `numerator is None` and `settles_on > as_of` or `NaT`, `unavailable` when denominator is missing/`<=0` or report missing), then map settled valid ratios to `"confirmed"`.
+- **Independent reproduction:** **Yes.** Verified against `code/evidence.py:44-51` and `sample_output.csv`.
+
+#### 9. `tests/test_evidence.py` provides minimal synthetic coverage and misses all real-dataset failure modes
+- **Task ID:** `TASK-001`
+- **Severity:** `High`
+- **Classification:** `Verified Bug` (test suite gap)
+- **Location:** `tests/test_evidence.py:1-27`.
+- **What is wrong:** The suite has only 5 toy synthetic tests totaling 27 lines. It never imports or runs `ChallengeData`, never loads `dataset/`, and does not test `campaign_brief`, `RequestContext`, `latest_reported_snapshot` vs operational exports (`case_164`/`case_323`), `secondary_reports` pending-after-settled (`case_189`), `settlement_status` on `secondary_reports` or `"final day is incomplete"`, `ad_limits` (`effective_on` + `reported_on`), or peer/A-B eligibility boundaries.
+- **Why it matters to the challenge score:** Passing CI creates false confidence while critical bugs (`campaign_brief`, `settlement_status` on `secondary_reports`, `case_164`/`case_323` snapshot precedence) remain undetected.
+- **Supporting evidence:** Direct execution of all 5 functions in `tests/test_evidence.py` succeeded while bugs #1–#4 above reproduced immediately on real data.
+- **Recommended correction:** Add regression tests using both synthetic edge cases and real dataset fixtures (`case_01`, `case_25`, `case_55`, `case_164`, `case_189`, `case_323`, `ab-test_219`, `campaign_01`–`campaign_30`).
+- **Independent reproduction:** **Yes.** Ran all 5 test functions in Python; all 5 passed despite bugs #1–#8.
+
+#### 10. Silent `NaT` coercion on date parsing & `settlement_status` ambiguity on `settles_on <= as_of` with `count=None`
+- **Task ID:** `TASK-001`
+- **Severity:** `Medium`
+- **Classification:** `Potential Risk`
+- **Location:** `code/data_access.py:82` (`errors="coerce"`) and `code/evidence.py:34-35`.
+- **What is wrong:**
+  1. `pd.to_datetime(frame[column], errors="coerce")` silently converts any unexpected date format into `NaT`, which is then silently dropped by `<= request.as_of` comparisons instead of raising a data validation error.
+  2. `code/evidence.py:35` returns `"unavailable"` if `count` is `None` and `settles_on <= request_as_of`. In the real dataset, 5 rows (`case_43`/`delivery_820`, `case_55`/`delivery_828`, `case_70`/`delivery_846`, `case_74`/`delivery_848`, `case_81`/`delivery_853`) have an earlier `count=None` row whose `settles_on` is `<= as_of` and is superseded on `as_of` by a final reconciled row (`count=20`, `0`, `19`, `22`, `21`). Calling `settlement_status` before snapshot selection marks those superseded rows `"unavailable"`, whereas if any future row genuinely remained `None` past `settles_on` with `"Qualification review still open"`, `"pending"` vs `"unavailable"` needs explicit handling.
+- **Why it matters to the challenge score:** Silent `NaT` drops could hide valid evidence; premature status classification before snapshot deduplication produces wrong statuses.
+- **Supporting evidence:** Inspected `outcome_reports` rows where `count IS NULL AND settles_on <= as_of` (`case_43`, `case_55`, `case_70`, `case_74`, `case_81`).
+- **Recommended correction:** Validate that non-null date strings parse cleanly without introducing new `NaT`s; always run authoritative snapshot resolution before evaluating `settlement_status`.
+- **Independent reproduction:** **Yes.** Reproduced `"unavailable"` on the superseded `2026-03-21` row of `case_43` (`delivery_820`).
+
+#### 11. Audit discrepancies in `docs/dataset-evidence-audit.md`
+- **Task ID:** `TASK-001`
+- **Severity:** `Medium`
+- **Classification:** `Verified Bug` (documentation inaccuracy)
+- **Location:** `docs/dataset-evidence-audit.md:43-44` and `docs/dataset-evidence-audit.md:60`.
+- **What is wrong:**
+  1. Lines 43–44 report `11` secondary `reported_on > as_of` rows and `12` secondary `settles_on > as_of` rows. Those numbers apply **only to the 500 scored requests**, whereas Section 2 (`line 29`) reports combined counts (`537` cases). Across the combined dataset (`scored + sample`), there are **71** `reported_on > as_of` rows (11 scored + 60 sample) and **77** `settles_on > as_of` rows (12 scored + 65 sample).
+  2. Line 60 cites `"incomplete identity reconciliation"` in `ab_tests`. Substring inspection across all 210 `ab_tests` rows found `0` occurrences of `"identity"` (the actual caveat wording in `ab-test_541` is `"unlinked roster"` / `"retry invitation"`).
+- **Why it matters to the challenge score:** Mixing scored-only and combined counts in the audit doc can mislead test assertions; inaccurate phrasing in `ab_tests` summaries risks mismatched rule parsing.
+- **Supporting evidence:** Direct pandas join across `secondary_reports`, `delivery_report`, `case_scopes`, `marketing_requests.csv`, and `sample_marketing_requests.csv`; direct SQLite scan of `ab_tests`.
+- **Recommended correction:** Clarify in `docs/dataset-evidence-audit.md:43-44` that `11`/`12` are scored-only while `71`/`77` are combined, and replace `"incomplete identity reconciliation"` with the exact observed phrasing (`"unlinked roster"` / `"post-flight roster reconciliation"`).
+- **Independent reproduction:** **Yes.** Reproduced exact counts (`scored_only`: 11, 12; `combined`: 71, 77; `'identity'` in `ab_tests`: 0).
+
+#### 12. Workflow `.github/workflows/validate-evidence.yml` & package naming (`code/__init__.py`)
+- **Task ID:** `TASK-001`
+- **Severity:** `Low`
+- **Classification:** `Suggestion` / `Potential Risk`
+- **Location:** `.github/workflows/validate-evidence.yml:1-46` and `code/__init__.py`.
+- **What is wrong / limited:**
+  1. Workflow YAML syntax, paths, and dependencies (`pandas`, `pytest`) are valid, **no issues** with syntax. However, its inline validation only checks `data.requests.iloc[0]` (`case_36`) and only 4 of the 7 accessors (`scopes_for`, `limits_for`, `deliveries_for`, `outcomes_for`), skipping `campaign_brief`, `secondary_for`, `ab_tests_for`, `video_segments_for`, and the remaining 499+37 requests.
+  2. Adding `code/__init__.py` makes `code` a top-level package when CWD is the repo root, which shadows Python's standard library `code` module (`import code`). No failure was observed in `pandas` or the test functions, but tools/debuggers importing stdlib `code` from repo root could collide.
+- **Why it matters to the challenge score:** Deeper CI smoke checks across all 500+37 requests and all accessors prevent regressions from reaching `output.csv`.
+- **Recommended correction:** Expand `.github/workflows/validate-evidence.yml` to run `campaign_brief` across all 30 campaigns and all `ChallengeData` accessors across all 500+37 requests. Keep package collision in mind if any dependency imports stdlib `code`.
+- **Independent reproduction:** **Yes.** Executed the `.github/workflows/validate-evidence.yml` Python snippet locally on `pandas 2.3.1` (`{'scopes': 1, 'limits': 0, 'deliveries': 2, 'outcomes': 4}`) and verified all 500+37 temporal bounds.
+
+---
+
+### Explicit Area-by-Area Summary (per `TASK-001` Required Output)
+
+1. **Columns & types in `data_access.py`:** Bugs #3 (`campaign_brief` escaped backticks), #5 (`RequestContext` missing fields), #6 (missing `ads` and peer accessors).
+2. **Context parsing, dates, joins, `as_of` filtering:** Temporal `<= as_of` filtering on `deliveries_for`, `limits_for`, `outcomes_for`, `secondary_for`, `ab_tests_for`, `video_segments_for` verified across all 500+37 requests (**No leakage findings** on those 6 accessors); risk #10 (`errors="coerce"` silent `NaT`, missing `decision_deadline` normalization).
+3. **Evidence population sufficiency:** Bug #7 (`eligible=0` mixing, `ab-test_219`/`596`/`52`/`541` cross-eligibility arm pooling, unfiltered `event`/`metric` returns, unparsed `ad_limits.reason` rules).
+4. **`latest_reported_snapshot` & `settlement_status`:** Critical Bugs #1 (`case_164`/`case_323` operational export overriding signed reconciliation) and #2 (`secondary_reports` lacking `count`), plus High Bug #4 (`"final"` matching incomplete exports, missing `"Signed seven-day reconciliation"`, non-contract `"available"`).
+5. **Status & zero/null semantics:** Bug #8 (`ratio_metric` conflating `pending` with `unavailable`, emitting `"available"`); `ratio_metric(0, 20)` -> `0.0` and `meets_limit` (`<=`/`>=`) verified accurate (**No findings** on zero-vs-zero-denom or operator direction).
+6. **Tests & execution:** Bug #9 (minimal test suite). Local environment note: `pytest` is not installed in the local Python 3.11 runtime (`python -m pytest -q` exited with `No module named pytest`), so `tests/test_evidence.py` functions were executed directly via Python 3.11 + `pandas 2.3.1` (all 5 passed) alongside real-dataset checks.
+7. **GitHub Actions workflow:** **No syntax/path/dependency bugs**; Suggestion #12 to expand coverage beyond `iloc[0]`.
+8. **`docs/dataset-evidence-audit.md` audit:** Bug #11 (lines 43–44 report scored-only `11`/`12` without noting combined `71`/`77`; line 60 phrasing `"incomplete identity reconciliation"` not present verbatim in `ab_tests`).
