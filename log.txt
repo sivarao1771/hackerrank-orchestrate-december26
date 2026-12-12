@@ -62,3 +62,24 @@ Context:
 tool=ChatGPT connected GitHub tools and Python analysis runtime
 model=GPT-6
 Branch=agent/development; dataset artifact extracted to temporary working container; exact user local checkout path is not available.
+
+## 2026-12-12T15:12:00+00:00 Implement initial evidence-access foundation
+
+User Prompt:
+go ahead
+
+Agent Response Summary:
+Implemented the first reusable data-access and evidence-normalization layer after the audit. This is foundation code only; the full allocation strategy and output generation are not yet implemented.
+
+Actions:
+- Added code/data_access.py for read-only loading of all 8 SQLite databases, request-scoped scope/delivery retrieval, and as_of-filtered limit/outcome/secondary/A-B/video evidence access.
+- Added code/evidence.py for cutoff-safe latest snapshot helper, settlement status, denominator-safe ratios, and correct <=/>= secondary-limit evaluation.
+- Added tests/test_evidence.py with temporal leakage, zero-denominator, operator and settlement tests.
+- Added code/__init__.py.
+- Added .github/workflows/validate-evidence.yml to run tests and load the real dataset. Workflow result has not yet been verified in this session.
+- Added docs/dataset-evidence-audit.md with verified inventory, joins, temporal leakage counts, and unresolved business-rule questions.
+
+Context:
+tool=ChatGPT connected GitHub tools
+model=GPT-6
+Branch=agent/development; full optimizer, sample-output reconciliation, media interpretation, and 500-case run remain outstanding.
