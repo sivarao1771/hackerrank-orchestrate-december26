@@ -188,8 +188,21 @@ class RealDatasetRegressionTests(unittest.TestCase):
             ab = self.data.ab_tests_for(ctx, eligible_only=False)
             self.assertFalse(ab.empty)
             self.assertTrue(ab["has_ineligible_arm_delivery"].any())
-            ab_elig = self.data.ab_tests_for(ctx, eligible_only=True)
+            self.assertIn(0, set(ab["eligible"].dropna().astype(int)))
+            ab_elig = self.data.ab_tests_for(ctx)
             self.assertTrue((ab_elig["eligible"] == 1).all())
+
+    def test_default_eligible_only_blocks_ineligible_and_preserves_audit_opt_out(self):
+        for case_id in ("case_02", "case_15", "case_46"):
+            ctx = self._ctx(case_id)
+            default_scopes = self.data.scopes_for(ctx)
+            self.assertTrue((default_scopes["eligible"] == 1).all())
+            default_delivs = self.data.deliveries_for(ctx)
+            all_delivs = self.data.deliveries_for(ctx, eligible_only=False)
+            audit_inelig = self.data.audit_ineligible_deliveries_for(ctx)
+            self.assertFalse(audit_inelig.empty)
+            self.assertTrue(set(default_delivs["delivery_id"]).isdisjoint(set(audit_inelig["delivery_id"])))
+            self.assertEqual(len(default_delivs) + len(audit_inelig), len(all_delivs))
 
     def test_all_statuses_strictly_inside_output_contract(self):
         for _, row in self.data.tables["outcome_reports"].iterrows():

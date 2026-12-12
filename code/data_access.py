@@ -174,7 +174,8 @@ class ChallengeData:
             raise KeyError(f"No ad metadata found for {ad_id}")
         return match.iloc[0].to_dict()
 
-    def scopes_for(self, request: RequestContext, eligible_only: bool = False) -> pd.DataFrame:
+    def scopes_for(self, request: RequestContext, eligible_only: bool = True) -> pd.DataFrame:
+        """Return case_scopes for the request; defaults to eligible_only=True for allocation safety."""
         scopes = self.tables["case_scopes"]
         mask = scopes["case_id"].notna() & (scopes["case_id"].astype(str) == request.case_id)
         if eligible_only:
@@ -185,7 +186,7 @@ class ChallengeData:
         self,
         request: RequestContext,
         scope_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
         include_ad_metadata: bool = False,
     ) -> pd.DataFrame:
         deliveries = self.tables["delivery_report"]
@@ -232,33 +233,89 @@ class ChallengeData:
         )
         return filtered
 
-    def peer_outcomes_for(self, request: RequestContext) -> pd.DataFrame:
+    def peer_outcomes_for(
+        self,
+        request: RequestContext,
+        event: str | None = None,
+        stage: str | None = None,
+    ) -> pd.DataFrame:
         peer_delivs = self.peer_deliveries_for(request)
         if peer_delivs.empty:
             return self.tables["outcome_reports"].iloc[0:0].copy()
         reports = self.tables["outcome_reports"]
-        return reports.loc[
+        mask = (
             reports["delivery_id"].isin(peer_delivs["delivery_id"])
             & reports["reported_on"].notna()
             & (reports["reported_on"] <= request.as_of)
-        ].copy()
+        )
+        if event is not None:
+            mask &= reports["event"].astype(str) == event
+        if stage is not None:
+            mask &= reports["stage"].astype(str) == stage
+        return reports.loc[mask].copy()
 
-    def peer_secondary_for(self, request: RequestContext) -> pd.DataFrame:
+    def peer_authoritative_outcomes_for(self, request: RequestContext) -> pd.DataFrame:
+        """Resolve authoritative peer outcome snapshots matching request.success_event or peer outcome stage."""
+        filtered = self.peer_outcomes_for(request, event=request.success_event, stage="outcome")
+        if filtered.empty:
+            filtered = self.peer_outcomes_for(request, stage="outcome")
+        return authoritative_outcome_snapshots(filtered, request.as_of)
+
+    def peer_secondary_for(
+        self,
+        request: RequestContext,
+        metric: str | None = None,
+    ) -> pd.DataFrame:
         peer_delivs = self.peer_deliveries_for(request)
         if peer_delivs.empty:
             return self.tables["secondary_reports"].iloc[0:0].copy()
         reports = self.tables["secondary_reports"]
-        return reports.loc[
+        mask = (
             reports["delivery_id"].isin(peer_delivs["delivery_id"])
             & reports["reported_on"].notna()
             & (reports["reported_on"] <= request.as_of)
-        ].copy()
+        )
+        if metric is not None:
+            mask &= reports["metric"].astype(str) == metric
+        return reports.loc[mask].copy()
+
+    def peer_latest_secondary_for(self, request: RequestContext) -> pd.DataFrame:
+        """Return latest cutoff-safe peer secondary snapshot matching request.secondary_metric or available metric."""
+        filtered = self.peer_secondary_for(request, metric=request.secondary_metric)
+        if filtered.empty:
+            filtered = self.peer_secondary_for(request)
+        return latest_reported_snapshot(
+            filtered,
+            keys=["delivery_id", "metric"],
+            request_as_of=request.as_of,
+            prefer_authoritative=False,
+        )
+
+    def audit_ineligible_deliveries_for(self, request: RequestContext) -> pd.DataFrame:
+        """Explicit audit opt-out returning only deliveries in ineligible/null scopes (eligible != 1)."""
+        all_delivs = self.deliveries_for(request, eligible_only=False, include_ad_metadata=True)
+        if all_delivs.empty:
+            return all_delivs
+        scopes = self.scopes_for(request, eligible_only=False)[["scope_id", "eligible", "region", "audience"]]
+        merged = all_delivs.merge(scopes, on="scope_id", how="left")
+        return merged.loc[merged["eligible"].fillna(0).astype(int) != 1].copy()
+
+    def audit_ineligible_outcomes_for(self, request: RequestContext) -> pd.DataFrame:
+        """Explicit audit opt-out returning outcome reports for ineligible scopes."""
+        inelig = self.audit_ineligible_deliveries_for(request)
+        if inelig.empty:
+            return self.tables["outcome_reports"].iloc[0:0].copy()
+        return self.outcomes_for(
+            request,
+            delivery_ids=inelig["delivery_id"].astype(str).tolist(),
+            eligible_only=False,
+        )
 
     def limits_for(
         self,
         request: RequestContext,
         scope_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
         active_only: bool = False,
     ) -> pd.DataFrame:
         """Return limits both effective and reported by this request's cutoff."""
@@ -284,7 +341,7 @@ class ChallengeData:
         delivery_ids: list[str] | None = None,
         event: str | None = None,
         stage: str | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         deliveries = self.deliveries_for(request, eligible_only=eligible_only)
         allowed = set(deliveries["delivery_id"].astype(str))
@@ -306,7 +363,7 @@ class ChallengeData:
         self,
         request: RequestContext,
         delivery_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         """Return cutoff-safe authoritative outcome snapshots matching request.success_event."""
         filtered = self.outcomes_for(
@@ -323,7 +380,7 @@ class ChallengeData:
         request: RequestContext,
         delivery_ids: list[str] | None = None,
         metric: str | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         deliveries = self.deliveries_for(request, eligible_only=eligible_only)
         allowed = set(deliveries["delivery_id"].astype(str))
@@ -343,7 +400,7 @@ class ChallengeData:
         self,
         request: RequestContext,
         delivery_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         """Return latest cutoff-safe secondary snapshot per delivery matching request.secondary_metric."""
         filtered = self.secondary_for(
@@ -363,10 +420,10 @@ class ChallengeData:
         self,
         request: RequestContext,
         delivery_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         deliveries = self.deliveries_for(request, eligible_only=eligible_only)
-        scopes = self.scopes_for(request)[["scope_id", "eligible", "region", "audience"]]
+        scopes = self.scopes_for(request, eligible_only=False)[["scope_id", "eligible", "region", "audience"]]
         deliv_meta = deliveries[["delivery_id", "scope_id", "ad_id", "delivery_date", "spend_usd"]].merge(
             scopes, on="scope_id", how="left"
         )
@@ -404,7 +461,7 @@ class ChallengeData:
         self,
         request: RequestContext,
         delivery_ids: list[str] | None = None,
-        eligible_only: bool = False,
+        eligible_only: bool = True,
     ) -> pd.DataFrame:
         deliveries = self.deliveries_for(request, eligible_only=eligible_only)
         allowed = set(deliveries["delivery_id"].astype(str))

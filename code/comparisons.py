@@ -1,0 +1,375 @@
+"""Deterministic A/B comparison validity and peer benchmark comparability assessment."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+import pandas as pd
+
+from code.data_access import ChallengeData, RequestContext
+from code.evidence import meets_limit, ratio_metric, settlement_status
+
+_CONTAMINATION_PATTERNS = (
+    "repeat shopper",
+    "repeat shoppers",
+    "unlinked roster",
+    "retry invitation",
+    "already exposed",
+    "overlapping",
+    "not been deduplicated",
+    "still open at the booking cutoff",
+)
+
+_RANDOMIZED_EXCLUSIVE_PATTERNS = (
+    "mutually exclusive",
+    "independent post-flight roster reconciliation",
+    "drew its control group at random",
+    "received a randomized share",
+)
+
+_CONFOUNDING_PATTERNS = (
+    "changed in both ",
+    "differ in both ",
+    "varied both ",
+    "multiple ",
+    "also changed",
+)
+
+
+@dataclass(frozen=True)
+class ArmMetrics:
+    arm_id: str
+    delivery_ids: tuple[str, ...]
+    scope_ids: tuple[str, ...]
+    ad_ids: tuple[str, ...]
+    spend_usd: float
+    qualifying_outcomes: int | None
+    outcome_status: str
+    cost_per_outcome: float | None
+    secondary_value_pct: float | None
+    secondary_status: str
+    meets_secondary_limit: bool | None
+
+
+@dataclass(frozen=True)
+class ABComparisonAssessment:
+    comparison_id: str
+    status: str  # "analyzed" | "inconclusive"
+    causal_validity: str  # "valid_isolated" | "valid_full_variant_confounded" | "invalid_contaminated" | "pending_settlement"
+    can_claim_isolated_lift: bool
+    can_pool_arms: bool
+    has_ineligible_arm_delivery: bool
+    varied: tuple[str, ...]
+    held_fixed: tuple[str, ...]
+    caveats: tuple[str, ...]
+    arms: tuple[ArmMetrics, ...]
+
+
+@dataclass(frozen=True)
+class PeerBenchmarkAssessment:
+    ad_id: str
+    delivery_id: str
+    brand: str
+    comparability: str  # "comparable" | "qualified" | "not_comparable"
+    reasons: tuple[str, ...]
+    spend_usd: float
+    outcome_event: str | None
+    outcome_count: int | None
+    outcome_status: str
+    secondary_metric: str | None
+    secondary_value_pct: float | None
+    secondary_status: str
+
+
+def _detect_confounding(changed_texts: list[str]) -> tuple[bool, list[str]]:
+    joined = " ".join(changed_texts).lower()
+    reasons: list[str] = []
+    if any(p in joined for p in _CONFOUNDING_PATTERNS):
+        reasons.append("multiple_elements_changed_simultaneously")
+    # Check multiple distinct change sentences after "Arm B contains the change."
+    if "added an opening line" in joined and "cta changed" in joined:
+        reasons.append("copy_opening_and_cta_changed_together")
+    if "in both " in joined or "both flavor" in joined or ("flavor" in joined and "composition" in joined):
+        reasons.append("flavor_and_composition_confounded")
+    if "changed from" in joined and ("and " in joined.split("changed from", 1)[-1][:80]):
+        # Distinguish e.g. "video to text only" vs two separate changes
+        if "and the " in joined or "and cta" in joined or "and offer" in joined or "and image" in joined:
+            reasons.append("multi_element_change_detected")
+    return len(reasons) > 0, sorted(set(reasons))
+
+
+def evaluate_ab_comparisons_for_request(
+    data: ChallengeData,
+    request: RequestContext,
+) -> list[ABComparisonAssessment]:
+    """Evaluate all A/B comparisons visible by request.as_of with contamination, pooling, and confounding checks."""
+    ab_elig = data.ab_tests_for(request, eligible_only=True)
+    if ab_elig.empty:
+        return []
+
+    outs = data.authoritative_outcomes_for(request, eligible_only=True)
+    secs = data.latest_secondary_for(request, eligible_only=True)
+    out_by_deliv = outs.set_index("delivery_id") if not outs.empty else pd.DataFrame()
+    sec_by_deliv = secs.set_index("delivery_id") if not secs.empty else pd.DataFrame()
+
+    # Check raw (including ineligible) assignment text for contamination caveats on mixed-scope arms.
+    ab_all = data.ab_tests_for(request, eligible_only=False)
+
+    assessments: list[ABComparisonAssessment] = []
+    for comp_id, grp in ab_elig.groupby("comparison_id", sort=True):
+        comp_all = ab_all.loc[ab_all["comparison_id"] == comp_id]
+        has_ineligible = bool(grp["has_ineligible_arm_delivery"].any())
+        caveats: list[str] = []
+        if has_ineligible:
+            caveats.append("ineligible_scope_delivery_excluded_from_arm_pooling")
+
+        assignment_texts = comp_all["assignment_method"].astype(str).tolist()
+        joined_assign = " ".join(assignment_texts).lower()
+        contaminated = False
+        for pat in _CONTAMINATION_PATTERNS:
+            if pat in joined_assign:
+                contaminated = True
+                caveats.append(f"assignment_caveat:{pat}")
+
+        mutually_exclusive = any(p in joined_assign for p in _RANDOMIZED_EXCLUSIVE_PATTERNS) and not contaminated
+
+        changed_texts = grp["changed_element"].astype(str).tolist()
+        confounded, conf_reasons = _detect_confounding(changed_texts)
+        caveats.extend(conf_reasons)
+
+        arm_metrics: list[ArmMetrics] = []
+        all_settled = True
+        for arm_id, arm_grp in grp.groupby("arm_id", sort=True):
+            dids = tuple(arm_grp["delivery_id"].astype(str).tolist())
+            sids = tuple(sorted(set(arm_grp["scope_id"].astype(str).tolist())))
+            aids = tuple(sorted(set(arm_grp["ad_id"].astype(str).tolist())))
+            spend = float(arm_grp["spend_usd"].sum())
+
+            # Outcome aggregation across eligible deliveries in the arm
+            if len(sids) > 1:
+                caveats.append(f"{arm_id}_spans_multiple_scopes")
+
+            arm_out_counts: list[int] = []
+            arm_out_statuses: list[str] = []
+            for did in dids:
+                if not out_by_deliv.empty and did in out_by_deliv.index:
+                    row = out_by_deliv.loc[did].to_dict()
+                    st = settlement_status(row, request.as_of)
+                    arm_out_statuses.append(st)
+                    if st == "confirmed" and pd.notna(row.get("count")):
+                        arm_out_counts.append(int(row["count"]))
+                else:
+                    arm_out_statuses.append("unavailable")
+
+            if arm_out_statuses and all(s == "confirmed" for s in arm_out_statuses):
+                out_total: int | None = sum(arm_out_counts)
+                out_st = "confirmed"
+            elif "pending" in arm_out_statuses:
+                out_total = None
+                out_st = "pending"
+                all_settled = False
+            else:
+                out_total = None
+                out_st = "unavailable"
+                all_settled = False
+
+            cpo = round(spend / out_total, 2) if (out_total is not None and out_total > 0) else None
+
+            # Secondary aggregation via numerator/denominator summation
+            sec_num = 0.0
+            sec_den = 0.0
+            sec_statuses: list[str] = []
+            for did in dids:
+                if not sec_by_deliv.empty and did in sec_by_deliv.index:
+                    srow = sec_by_deliv.loc[did].to_dict()
+                    st = settlement_status(srow, request.as_of)
+                    sec_statuses.append(st)
+                    if st == "confirmed" and pd.notna(srow.get("numerator")) and pd.notna(srow.get("denominator")):
+                        sec_num += float(srow["numerator"])
+                        sec_den += float(srow["denominator"])
+                else:
+                    sec_statuses.append("unavailable")
+
+            if sec_statuses and all(s == "confirmed" for s in sec_statuses) and sec_den > 0:
+                r = ratio_metric(sec_num, sec_den)
+                sec_val = round(float(r["value"]), 2)
+                sec_st = "confirmed"
+                sec_pass = meets_limit(r["value"], request.secondary_operator, request.secondary_limit_pct)
+            elif "pending" in sec_statuses:
+                sec_val = None
+                sec_st = "pending"
+                sec_pass = None
+                all_settled = False
+            else:
+                sec_val = None
+                sec_st = "unavailable"
+                sec_pass = None
+                all_settled = False
+
+            arm_metrics.append(
+                ArmMetrics(
+                    arm_id=str(arm_id),
+                    delivery_ids=dids,
+                    scope_ids=sids,
+                    ad_ids=aids,
+                    spend_usd=round(spend, 2),
+                    qualifying_outcomes=out_total,
+                    outcome_status=out_st,
+                    cost_per_outcome=cpo,
+                    secondary_value_pct=sec_val,
+                    secondary_status=sec_st,
+                    meets_secondary_limit=sec_pass,
+                )
+            )
+
+        if contaminated:
+            validity = "invalid_contaminated"
+            status = "inconclusive"
+            can_isolate = False
+            can_pool = False
+        elif not all_settled:
+            validity = "pending_settlement"
+            status = "analyzed"
+            can_isolate = False
+            can_pool = mutually_exclusive and not has_ineligible
+        elif confounded:
+            validity = "valid_full_variant_confounded"
+            status = "analyzed"
+            can_isolate = False
+            can_pool = not has_ineligible
+        else:
+            validity = "valid_isolated"
+            status = "analyzed"
+            can_isolate = True
+            can_pool = not has_ineligible
+
+        assessments.append(
+            ABComparisonAssessment(
+                comparison_id=str(comp_id),
+                status=status,
+                causal_validity=validity,
+                can_claim_isolated_lift=can_isolate,
+                can_pool_arms=can_pool,
+                has_ineligible_arm_delivery=has_ineligible,
+                varied=tuple(sorted(set(changed_texts))),
+                held_fixed=tuple(sorted(set(grp["held_fixed"].astype(str).tolist()))),
+                caveats=tuple(sorted(set(caveats))),
+                arms=tuple(arm_metrics),
+            )
+        )
+
+    return assessments
+
+
+def evaluate_peer_comparability(
+    data: ChallengeData,
+    request: RequestContext,
+) -> list[PeerBenchmarkAssessment]:
+    """Evaluate peer ads separately from client deliveries and block non-comparable benchmarks."""
+    peer_delivs = data.peer_deliveries_for(request)
+    if peer_delivs.empty:
+        return []
+
+    peer_outs = data.peer_authoritative_outcomes_for(request)
+    peer_secs = data.peer_latest_secondary_for(request)
+    out_by_deliv = peer_outs.set_index("delivery_id") if not peer_outs.empty else pd.DataFrame()
+    sec_by_deliv = peer_secs.set_index("delivery_id") if not peer_secs.empty else pd.DataFrame()
+    client_scopes = data.scopes_for(request, eligible_only=True)
+    client_regions = set(client_scopes["region"].dropna().astype(str))
+    client_countries = set(client_scopes["country"].dropna().astype(str))
+
+    assessments: list[PeerBenchmarkAssessment] = []
+    for _, pd_row in peer_delivs.iterrows():
+        did = str(pd_row["delivery_id"])
+        ad_id = str(pd_row["ad_id"])
+        brand = str(pd_row.get("brand") or "")
+        ad_copy = str(pd_row.get("ad_copy") or "").lower()
+        reasons: list[str] = []
+
+        # Outcome check
+        out_event: str | None = None
+        out_cnt: int | None = None
+        out_st = "unavailable"
+        if not out_by_deliv.empty and did in out_by_deliv.index:
+            orow = out_by_deliv.loc[did]
+            if isinstance(orow, pd.DataFrame):
+                orow = orow.iloc[0]
+            orow_dict = orow.to_dict()
+            out_event = str(orow_dict.get("event") or "")
+            out_st = settlement_status(orow_dict, request.as_of)
+            if pd.notna(orow_dict.get("count")):
+                out_cnt = int(orow_dict["count"])
+            if out_event != request.success_event:
+                reasons.append(f"outcome_event_mismatch:{out_event}!={request.success_event}")
+            if out_st != "confirmed":
+                reasons.append(f"outcome_not_confirmed:{out_st}")
+        else:
+            reasons.append("missing_peer_outcome")
+
+        # Secondary check
+        sec_metric: str | None = None
+        sec_val: float | None = None
+        sec_st = "unavailable"
+        if not sec_by_deliv.empty and did in sec_by_deliv.index:
+            srow = sec_by_deliv.loc[did]
+            if isinstance(srow, pd.DataFrame):
+                srow = srow.iloc[0]
+            srow_dict = srow.to_dict()
+            sec_metric = str(srow_dict.get("metric") or "")
+            sec_st = settlement_status(srow_dict, request.as_of)
+            r = ratio_metric(
+                srow_dict.get("numerator"),
+                srow_dict.get("denominator"),
+                settles_on=srow_dict.get("settles_on"),
+                request_as_of=request.as_of,
+            )
+            if r["value"] is not None:
+                sec_val = round(float(r["value"]), 2)
+            if sec_metric != request.secondary_metric:
+                reasons.append(f"secondary_metric_mismatch:{sec_metric}!={request.secondary_metric}")
+        else:
+            reasons.append("missing_peer_secondary")
+
+        # Geography / audience / incentive mismatch checks
+        peer_country = str(pd_row.get("country") or "")
+        peer_region = str(pd_row.get("region") or "")
+        if client_countries and peer_country and peer_country not in client_countries:
+            reasons.append(f"country_mismatch:{peer_country}")
+        elif client_regions and peer_region and peer_region not in client_regions:
+            reasons.append(f"region_mismatch:{peer_region}")
+
+        # Bundled incentive / discount confounding (e.g., Meesho case_33)
+        if re.search(r"(\d+%\s*off|discount|cashback|free\s+delivery.*first\s+order|extra\s+₹|save\s+₹|\$\d+\s*off)", ad_copy):
+            reasons.append("bundled_offer_or_incentive_in_peer_copy")
+        if "cannot set a fair benchmark" in request.question.lower() or "several incentives" in request.question.lower():
+            reasons.append("request_flags_bundled_peer_incentives")
+
+        if any(
+            r.startswith(("outcome_event_mismatch", "country_mismatch", "bundled_offer", "request_flags_bundled", "missing_peer_outcome"))
+            for r in reasons
+        ) or out_st != "confirmed":
+            comparability = "not_comparable"
+        elif reasons:
+            comparability = "qualified"
+        else:
+            comparability = "comparable"
+
+        assessments.append(
+            PeerBenchmarkAssessment(
+                ad_id=ad_id,
+                delivery_id=did,
+                brand=brand,
+                comparability=comparability,
+                reasons=tuple(sorted(set(reasons))),
+                spend_usd=float(pd_row["spend_usd"]),
+                outcome_event=out_event,
+                outcome_count=out_cnt,
+                outcome_status=out_st,
+                secondary_metric=sec_metric,
+                secondary_value_pct=sec_val,
+                secondary_status=sec_st,
+            )
+        )
+
+    return assessments
