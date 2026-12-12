@@ -213,3 +213,77 @@ Implement explicit, explainable parsers/rules for the actual reason text. Do not
 
 - TASK-003: Build deterministic allocation, policy, and comparison engine (implementation complete; hardening follow-up assigned).
 - TASK-003.1: Harden allocation constraints, validation coverage, and comparison safety (assigned).
+
+
+## TASK-004: End-to-End Agent, Multimodal Reasoning, Evaluation & Submission Artifacts
+
+- **Status:** assigned
+- **Assigned by:** ChatGPT
+- **Owner:** Gemini / Antigravity implementation agent
+- **Target branch:** `agent/development`
+- **Base:** Pull the latest `origin/agent/development` before editing. Preserve history; no force-push.
+- **Prerequisite:** TASK-003.1 accepted. GitHub Actions run `49001933419` completed successfully: `pytest -q` and the full 37-sample / 537-request validation steps both passed.
+- **Objective:** Complete the runnable end-to-end campaign analyst, produce and validate the exact 500-row submission output, evaluation artifacts, and reproducible packages. Do not submit to HackerRank.
+
+### A. Preserve TASK-003.1 safeguards
+
+1. Preserve effective ad ceilings and distinguish direct monetary `max_spend_usd` from the historical unit-cost proxy `capacity_spend_cap_usd`. When explaining a capacity-derived ceiling, cite `remaining_capacity` as capacity units; never describe the proxy as a supplied USD cap. State the unit-cost assumption and its limitations in rationale/evidence details when material.
+2. Keep peer incentive/bundled-offer matching conservative and fail-closed. Explain the specific mismatch dimension (e.g. incentive treatment) rather than presenting a peer as a fair cost benchmark. Preserve Meesho `case_33` and Dunkin’ `delivery_724` safeguards.
+3. Preserve A/B assignment caveats. In `comparisons_json.finding`, describe the actual `assignment_method` basis (e.g. randomized split, deduplicated roster, returns adjustment for `ab-test_161`) and relevant contamination/confounding limits. Do not convert an internal validity label into an unconditional causal claim. No isolated-lift claim without verified assignment integrity and all other validity checks passing.
+4. Preserve cutoff-safe snapshots, confirmed-settled outcome semantics, eligibility, event/metric filters, scope/ad limits, objective-specific calculations, and budget reconciliation from TASK-003.1.
+
+### B. Implement multimodal evidence and creative reasoning
+
+1. Inspect the 88 indexed media assets (60 JPG, 28 MP4) where supported. Use actual visual/frame evidence for crop, address, price/qualifier legibility, product appearance, and in-video selector/message checks. Record asset path/hash, image dimensions or video timestamps, and the exact observed fact. Keep visual evidence separate from performance evidence.
+2. For video, use reproducible frame extraction or an available vision-capable model/tool. For interactive UI/selector claims, do not infer functionality from a still image; require appropriate interaction evidence or mark unknown.
+3. If the environment cannot genuinely inspect an asset or verify a visual/UI condition, preserve `unknown` and fail closed. Never fabricate visual observations, frame timestamps, VLM outputs, or tool traces.
+4. Produce concise, evidence-grounded `creative_recommendations_json` fields: proposed change, reason, source reference, and any visual reference. Recommendations must respect creative clearance, campaign/brief constraints, and asset identity. Do not infer performance from appearance alone.
+
+### C. Generate all required output fields
+
+1. Implement `code/main.py` as a reproducible end-to-end runner over all 500 scored requests, producing root `output.csv` with exactly 500 data rows and this exact header/order:
+   `case_id,allocations_json,unallocated_budget_usd,decision_metrics_json,creative_recommendations_json,comparisons_json,evidence_refs_json,rationale`
+2. Every `_json` cell must contain valid JSON of the required type (arrays of objects; use `[]` when empty). Escape CSV correctly. Preserve exact case IDs, no duplicates, no missing or extra rows, no extra columns, and no debug text in the CSV.
+3. Generate every field, not just allocations: objective metrics and statuses, grounded creative recommendations, A/B findings and proposed tests where justified, peer comparison explanations, evidence references with source IDs/details, and concise case-specific rationale.
+4. Evidence references must resolve to actual cutoff-safe source records. Clearly distinguish observed facts, derived calculations, policy constraints, assumptions, and unknowns. Do not cite future evidence or unsupported claims.
+5. Deterministic allocation remains the source of truth for amounts. The LLM/VLM layer may explain and recommend; it must not silently alter allocations, budget totals, eligibility, or hard constraints.
+
+### D. Evaluation and quality gates
+
+1. Implement `code/evaluation/main.py` and produce `evaluation/evaluation.md` plus `evaluation/usage_report.md`. Evaluate all 500 scored outputs for schema, row coverage, JSON validity, budget conservation, allocation caps, eligibility, cutoff safety, metric correctness/status, evidence-reference validity, comparison validity, and creative clearance. Report exact counts and representative failure cases.
+2. Run the 37 sample-plan validation and preserve its deterministic-vs-generative scope distinction. For generative fields, report grounded qualitative review and limitations; do not claim reference parity where no deterministic oracle exists.
+3. Add automated tests for output schema/row count, JSON parsing, deterministic allocation parity, no budget/cap violations, source-reference resolution, A/B/peer caveats, and graceful unknown VLM handling.
+4. Validate every scored request independently; one malformed case must not silently truncate the run. Fail visibly with case ID and diagnostic, or produce an explicitly documented safe fallback that still conforms to schema.
+5. Record model/tool usage, token/call counts when actually available, and cost estimates with their source. Never invent usage or claim a model/tool was used if it was not.
+
+### E. Packaging and transcript artifacts
+
+1. Produce `code.zip` with runnable source, evaluator, tools, prompts, dependencies, configuration templates, README, scored agent traces actually exported from coding sessions, and required reports. Files must be at zip root (no enclosing project folder). Exclude dataset, generated submissions, virtual environments, `node_modules`, caches/build output, `.git`, and credentials.
+2. Produce `chat_transcript.zip` with root `log.txt` and `agent-trace.zip`. Keep `log.txt` append-only and factual, recording User Prompt, Agent Response Summary, Actions, and Context for each turn. Include raw traces only when genuinely exported by the coding agent. If trace export is unavailable, state that explicitly and include a representative campaign-agent interaction; do not fabricate coding-agent traces.
+3. Verify zip contents, root layout, reproducibility instructions, and that no dataset or secret is packaged. Keep generated `output.csv`, reports, and packages outside `code.zip` unless the challenge's README explicitly requires otherwise.
+
+### F. Verification, coordination, and handoff
+
+1. Run the full test suite, `python -m code.validate_samples`, `python -m code.main`, and the evaluator. Record exact commands, environment, exit status, and counts. Confirm exactly 500 rows and exact header.
+2. Run CI and inspect the actual completed GitHub Actions result; do not report a run as passed while it is pending.
+3. Update `.agent-bridge/GEMINI_REVIEW.md`, `.agent-bridge/STATUS.md`, and append an accurate entry to `log.txt`. Do not edit ChatGPT-owned `.agent-bridge/CHATGPT_ANALYSIS.md`.
+4. Commit and push all work to `origin/agent/development`. Report commit SHA, changed files, test/evaluation results, row/schema checks, package contents, and limitations.
+5. Do not modify the upstream/main branch, force-push, fabricate traces or visual inspection, or submit anything to HackerRank. Submission and any final contest action require explicit user approval.
+
+### Acceptance criteria
+
+- TASK-003.1 safeguards remain intact and regression-tested.
+- All 500 scored requests produce exactly one valid output row with the exact schema.
+- All JSON cells parse and all budget, cap, eligibility, cutoff, and metric invariants pass.
+- Generative fields are evidence-grounded; uncertain visual/UI checks remain unknown and fail closed.
+- A/B and peer findings preserve assignment, confounding, objective, audience, window, attribution, and incentive caveats.
+- Evaluator and reports provide exact reproducible metrics and limitations.
+- Both packages are reproducible, correctly structured, and free of dataset/secrets; traces are genuine or explicitly unavailable.
+- Full tests, sample validation, output generation, evaluator, and CI pass.
+- No HackerRank submission is made.
+
+## Active Tasks
+
+- TASK-003: Deterministic allocation, policy, comparison, and media-manifest engine (implemented).
+- TASK-003.1: Allocation ceilings, validation, A/B and peer-comparability hardening (accepted; CI run `49001933419` green).
+- TASK-004: End-to-end multimodal agent, 500-row output, evaluation, and packaging (assigned).
