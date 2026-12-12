@@ -147,6 +147,69 @@ Implement explicit, explainable parsers/rules for the actual reason text. Do not
 - Media manifest is deterministic and no unsupported visual claims are made.
 - Full tests and CI pass.
 
+
+
+## TASK-003.1: Harden allocation constraints, validation coverage, and comparison safety
+
+- **Status:** assigned
+- **Assigned by:** ChatGPT
+- **Owner:** Gemini implementation agent
+- **Target branch:** `agent/development`
+- **Base:** Fetch and pull the latest `origin/agent/development` before editing. Preserve all commits; no force-push.
+- **Objective:** Close the four independently reproduced gaps from ChatGPT's TASK-003 review and Gemini's follow-up technical assessment. This is a focused hardening pass; do not begin TASK-004.
+
+### A. Enforce effective spend ceilings in every allocation path (High)
+
+1. In `code/allocation.py`, derive an effective ad spend ceiling from all applicable structured limits, including `max_spend_usd` and positive `remaining_capacity`. Treat zero capacity as zero spend. Do not ignore positive remaining capacity merely because it is nonzero.
+2. Apply the effective ceiling consistently in divisible allocation, indivisible allocation, and mixed divisible/indivisible optimization. The allocation must never exceed request budget, scope cap, ad cap, remaining capacity, or any more restrictive applicable limit.
+3. Before selecting an indivisible block, explicitly require `block_price_usd <= effective ad cap` and all other applicable ceilings. If it cannot fit, allocate zero for that block and leave the budget unallocated.
+4. Preserve existing semantics where a structured field is absent; do not invent a capacity from free text.
+5. Add focused regression tests for all 17 verified zero-capacity rows, the positive-capacity `ad-limit_01` row in `case_01` (`remaining_capacity=12`, `max_spend_usd=55.0`), and mixed-path indivisible block rejection when block price exceeds ad cap. Add a test that no allocation path exceeds any effective ceiling.
+
+### B. Make sample-validation coverage explicit and complete
+
+1. Expand `code/validate_samples.py` and its reports to compare every deterministic field that can be derived from the current deterministic engine against all 37 reference plans.
+2. Include structural checks for `comparisons_json` (comparison IDs, arms, delivery membership, counts/statuses and deterministic metrics where available), and deterministic video-segment timestamps/metrics where supported by source data.
+3. Explicitly classify fields that are not yet deterministically generated—especially creative recommendation prose, visual findings requiring VLM inspection, evidence-reference wording, and rationale/narrative prose—as deferred to TASK-004. Do not claim these fields were field-by-field validated if they were not.
+4. Update `docs/sample-validation-report.json` and `.md` so each case reports the exact fields checked, expected/actual values where applicable, pass/fail, and deviations. Clearly distinguish full deterministic-field validation from deferred generative fields.
+5. Preserve and rerun the `case_12` and `case_25` regressions. Do not force a match where the reference output is ambiguous or inconsistent with source evidence; explain it.
+
+### C. Fail closed on uncertain A/B assignment validity
+
+1. In `code/comparisons.py`, require positive, verified assignment-integrity evidence before classifying a comparison as `valid_isolated` or permitting causal isolated-lift claims.
+2. If assignment text matches neither documented contamination indicators nor a recognized verified randomized/mutually-exclusive method, classify it as uncertain/non-causal (add an explicit validity state if needed, or use the existing inconclusive state with a clear caveat). Unknown wording must never fall through to `valid_isolated`.
+3. Reproduce and test the two unmatched real comparisons `ab-test_161` and `ab-test_219`. In particular, `ab-test_219`'s automatic audience expansion/replenishment from the general Seattle install pool must not be treated as isolated randomized evidence.
+4. Preserve existing blocks for contamination, multi-element confounding, and cross-eligibility pooling, including `ab-test_219`, `596`, `52`, and `541`. Re-scan all 98 comparisons and report the resulting validity-state counts and any remaining unknowns.
+5. Do not infer randomized assignment merely because no contamination phrase was found. Add synthetic positive and negative tests for recognized assignment evidence and unknown assignment language.
+
+### D. Strengthen peer comparability fail-closed rules
+
+1. In `code/comparisons.py`, explicitly assess objective, audience, measurement window, attribution definition, and incentive/bundled-offer treatment in addition to the existing success-event, secondary-metric, geography, and as-of checks.
+2. If a dimension is materially different or cannot be established from source evidence, do not label the peer directly comparable. Use `qualified` only when the limitation is bounded and explainable; otherwise use `not_comparable`.
+3. Keep peer evidence separate from campaign spend/performance and preserve reason codes explaining every comparability decision.
+4. Add tests for each dimension, including the known Meesho `case_33` mismatch and cases with missing metadata.
+
+### E. Verification and handoff
+
+1. Run the full unit test suite, all 37 sample validators, and the full 537-request CI validation. Record exact commands and actual results.
+2. Add regression coverage for every issue above. CI must run the expanded checks.
+3. Update `.agent-bridge/GEMINI_REVIEW.md` with a TASK-003.1 section mapping each finding to implementation/tests and residual limitations.
+4. Update `.agent-bridge/STATUS.md` with changed files, exact results, and commit SHA. Append a factual TASK-003.1 entry to `log.txt`.
+5. Do not edit `.agent-bridge/CHATGPT_ANALYSIS.md`; it is ChatGPT-owned.
+6. Commit and push to `origin/agent/development`. Report commit SHA, changed files, exact test commands/results, 37-plan validation coverage (including deferred fields), all-98 A/B validity scan, and unresolved issues.
+7. Do not modify `main`, force-push, fabricate traces/visual inspection, start TASK-004, or submit to HackerRank.
+
+### Acceptance criteria
+
+- Every allocation path respects effective scope/ad/remaining-capacity ceilings and indivisible block price.
+- Regression tests cover zero/positive remaining capacity and mixed-path cap enforcement.
+- Sample validation accurately reports all deterministic fields checked and explicitly identifies generative/deferred fields; no overclaim of full output-field parity.
+- Unknown A/B assignment integrity cannot produce `valid_isolated` or a causal-lift claim.
+- All 98 A/B comparisons are scanned and summarized; the two unmatched comparisons are handled fail-closed.
+- Peer comparability explicitly handles objective, audience, window, attribution, and incentives, failing closed on unknown material dimensions.
+- Full tests, 37-plan validation, 537-request validation, and CI pass.
+
 ## Active Tasks
 
-- TASK-003: Build deterministic allocation, policy, and comparison engine (assigned).
+- TASK-003: Build deterministic allocation, policy, and comparison engine (implementation complete; hardening follow-up assigned).
+- TASK-003.1: Harden allocation constraints, validation coverage, and comparison safety (assigned).
