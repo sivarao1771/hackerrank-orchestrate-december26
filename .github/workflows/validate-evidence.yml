@@ -24,23 +24,49 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --disable-pip-version-check pandas pytest
       - run: python -m pytest -q
-      - name: Validate dataset loading and temporal access
+      - name: Validate dataset loading, briefs, and all 537 requests
         run: |
           python - <<'PY'
           from pathlib import Path
+          import pandas as pd
           from code.data_access import ChallengeData
+          from code.evidence import VALID_STATUSES, settlement_status
+
           data = ChallengeData(Path("."))
           assert len(data.requests) == 500
-          row = data.requests.iloc[0].to_dict()
-          ctx = data.request_context(row)
-          scopes = data.scopes_for(ctx)
-          limits = data.limits_for(ctx)
-          deliveries = data.deliveries_for(ctx)
-          outcomes = data.outcomes_for(ctx)
-          assert len(scopes) > 0
-          assert (limits["effective_on"] <= ctx.as_of).all()
-          assert (limits["reported_on"] <= ctx.as_of).all()
-          assert (deliveries["delivery_date"] <= ctx.as_of).all()
-          assert (outcomes["reported_on"] <= ctx.as_of).all()
-          print({"scopes":len(scopes),"limits":len(limits),"deliveries":len(deliveries),"outcomes":len(outcomes)})
+          assert len(data.sample_requests) == 37
+
+          all_reqs = pd.concat([data.requests, data.sample_requests], ignore_index=True)
+          for cid in sorted(all_reqs["campaign_id"].unique()):
+              assert f"`{cid}`" in data.campaign_brief(cid)
+
+          for _, row in all_reqs.iterrows():
+              ctx = data.request_context(row.to_dict())
+              assert not data.scopes_for(ctx).empty
+              limits = data.limits_for(ctx, active_only=True)
+              assert (limits["effective_on"] <= ctx.as_of).all()
+              assert (limits["reported_on"] <= ctx.as_of).all()
+              delivs = data.deliveries_for(ctx)
+              assert (delivs["delivery_date"] <= ctx.as_of).all()
+              outs = data.authoritative_outcomes_for(ctx)
+              if not outs.empty:
+                  assert (outs["reported_on"] <= ctx.as_of).all()
+              secs = data.latest_secondary_for(ctx)
+              if not secs.empty:
+                  assert (secs["reported_on"] <= ctx.as_of).all()
+              ab = data.ab_tests_for(ctx)
+              if not ab.empty:
+                  assert (ab["reported_on"] <= ctx.as_of).all()
+              vs = data.video_segments_for(ctx)
+              if not vs.empty:
+                  assert (vs["reported_on"] <= ctx.as_of).all()
+              _ = data.peer_deliveries_for(ctx)
+              _ = data.ads_for(ctx, include_peer=True)
+
+          for _, r in data.tables["outcome_reports"].iterrows():
+              assert settlement_status(r.to_dict(), pd.Timestamp("2026-12-31")) in VALID_STATUSES
+          for _, r in data.tables["secondary_reports"].iterrows():
+              assert settlement_status(r.to_dict(), pd.Timestamp("2026-12-31")) in VALID_STATUSES
+
+          print({"scored": len(data.requests), "sample": len(data.sample_requests), "briefs": 30})
           PY

@@ -35,13 +35,13 @@ The 500 scored requests cover 30 campaigns. Their objectives are cost_per_outcom
 
 ## 3. Temporal integrity: mandatory implementation rules
 
-The request.as_of cutoff is per case. The joined data contains records after a request's cutoff:
-- 184 scope-linked ad-limit rows have effective_on later than at least one joined request's as_of.
-- 116 scope-linked ad-limit rows have reported_on later than at least one joined request's as_of.
-- 54 joined outcome-report rows have reported_on later than the request cutoff.
-- 32 joined outcome-report rows have settles_on later than the request cutoff.
-- 11 joined secondary-report rows have reported_on later than the request cutoff.
-- 12 joined secondary-report rows have settles_on later than the request cutoff.
+The request.as_of cutoff is per case. The joined data contains records after a request's cutoff (counts below are for the 500 scored requests in `marketing_requests.csv`, with combined `scored + sample` counts noted where they differ):
+- 184 scope-linked ad-limit rows have effective_on later than at least one joined request's as_of (184 scored; 184 combined).
+- 116 scope-linked ad-limit rows have reported_on later than at least one joined request's as_of (116 scored; 116 combined).
+- 54 joined outcome-report rows have reported_on later than the request cutoff (54 scored; 54 combined).
+- 32 joined outcome-report rows have settles_on later than the request cutoff (32 scored; 32 combined).
+- 11 joined secondary-report rows in the scored requests (71 combined: 11 scored + 60 sample) have reported_on later than the request cutoff.
+- 12 joined secondary-report rows in the scored requests (77 combined: 12 scored + 65 sample) have settles_on later than the request cutoff.
 - Delivery dates in the audited request/scope join were not after as_of.
 
 Implementation must apply temporal predicates before choosing a snapshot. For ad limits, both effective_on and reported_on must be <= as_of before selecting the applicable record; future revisions must not leak into an earlier decision. For outcome and secondary evidence, reported_on must be <= as_of. A record whose settlement/review date is after as_of must not be represented as a settled/confirmed outcome at that cutoff; preserve pending/unsettled semantics where the data indicates them.
@@ -57,7 +57,7 @@ Do not select latest snapshots globally. Select latest eligible snapshot only wi
 - outcome reports can have multiple rows for a delivery/event/stage (165 combinations have 2 records and 2 combinations have 3). Some later records explicitly say "Signed review replacing the cumulative snapshot" or "Final unique qualifying outcomes after reconciliation"; preserve these definitions and do not sum snapshots as independent outcomes.
 - pending reports can have null counts and future settles_on dates; null is not zero. A later final report may appear after the as_of cutoff and must remain unavailable to that request.
 - secondary_reports contains numerator, denominator and window_days. Calculate the metric from eligible numerator/denominator with the requested metric and the correct window; do not average already-computed percentages across deliveries. Zero or missing denominators require an explicit undefined/pending status, not a fabricated 0%.
-- A/B test comparisons have multiple deliveries per arm in some cases. assignment_method and changed_element contain important caveats: repeated subjects, unlinked retry cohorts, overlapping households, incomplete identity reconciliation, multiple changed creative elements, or verified mutually-exclusive assignments. Comparison validity cannot be inferred from arm labels alone.
+- A/B test comparisons have multiple deliveries per arm in some cases. assignment_method and changed_element contain important caveats: repeat shoppers, unlinked retry rosters (`"A retry invitation used an unlinked roster of returning practice workspaces"`), overlapping households, post-flight roster reconciliation (`"The independent post-flight roster reconciliation..."`), multiple changed creative elements, or verified mutually-exclusive assignments. Comparison validity cannot be inferred from arm labels alone.
 - video_segment_metrics is a separate evidence source; inspect segment timing and playback/CTA counts for the specific ad/delivery. It is not a substitute for downstream success outcomes.
 
 ## 5. Request objective and metric handling
