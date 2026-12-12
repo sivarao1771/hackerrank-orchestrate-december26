@@ -208,3 +208,43 @@ Context:
 tool=Antigravity
 model=Gemini 4 Hydrogen (High)
 Branch=agent/development; Worktree=main; Parent Agent=none; TASK-003 complete and awaiting ChatGPT review before TASK-004.
+
+## 2026-12-12T22:29:53+05:30 Review ChatGPT TASK-003 verification and TASK-003.1 hardening scope
+
+User Prompt:
+Shared ChatGPT's independent verification of TASK-003 (CI run 48996288230 green) and four hardening findings (allocation remaining_capacity & mixed-block enforcement, validate_samples.py scope accuracy, A/B validity fail-closed default, stricter peer comparability) proposing a TASK-003.1 hardening pass.
+
+Agent Response Summary:
+Verified origin/agent/development (no new commits pushed yet) and cross-checked all four ChatGPT findings against code/allocation.py, code/comparisons.py, ad_limits.sqlite, and ab_tests.sqlite. Confirmed that ad-limit_01 has positive remaining_capacity=12 (with max_spend_usd=55.0) and that 2/98 A/B comparisons (ab-test_161, ab-test_219 with automatic audience expansion) currently fall through to valid_isolated without matching randomized-assignment patterns. Ready to execute TASK-003.1 once assigned in .agent-bridge/TASKS_FOR_GEMINI.md.
+
+Actions:
+- Checked origin/agent/development via git fetch origin (HEAD still at 2dfd02f).
+- Inspected ad_limits.remaining_capacity (17x 0, 1x 12) and ab_tests assignment_method coverage (2/98 unmatched).
+- Made no code or .agent-bridge/ changes while waiting for TASK-003.1 assignment.
+
+Context:
+tool=Antigravity
+model=Gemini 4 Hydrogen (High)
+Branch=agent/development; Worktree=main; Parent Agent=none; awaiting TASK-003.1 in .agent-bridge/TASKS_FOR_GEMINI.md.
+
+## 2026-12-12T22:33:36+05:30 Execute TASK-003.1 hardening pass on limits, comparisons, and validation
+
+User Prompt:
+Fetch and pull latest origin/agent/development, read TASK-003.1 in .agent-bridge/TASKS_FOR_GEMINI.md, enforce effective remaining_capacity/ad/scope/indivisible ceilings in all allocation paths, expand deterministic-field sample validation with explicit TASK-004 deferrals, make A/B validity fail closed on unverified assignment integrity (scanning all 98 comparisons and testing ab-test_161 and ab-test_219), strengthen 5-dimension peer comparability, run full tests/validation, update coordination docs, and commit and push to agent/development.
+
+Agent Response Summary:
+Pulled origin/agent/development (f4f58e7), hardened code/allocation.py, code/comparisons.py, and code/validate_samples.py, expanded tests/test_allocation_policies.py and .github/workflows/validate-evidence.yml, verified 30/30 tests, 37/37 deterministic sample plans, 537/537 requests, and all 98 A/B comparisons, and updated GEMINI_REVIEW.md and STATUS.md without starting TASK-004.
+
+Actions:
+- Pulled origin/agent/development (2dfd02f..f4f58e7).
+- Updated code/allocation.py: added _derive_effective_ad_cap (combining max_spend_usd and remaining_capacity) and _indivisible_fits enforced across divisible, indivisible-only, and mixed allocation branches.
+- Updated code/comparisons.py: replaced fail-open else branch with inconclusive_unverified_assignment, flagged ab-test_219 automatic audience expansion as invalid_contaminated, kept ab-test_161 as valid_isolated via deduplication verification, and added 5-dimension peer comparability (objective, audience, measurement_window, attribution, incentive).
+- Expanded code/validate_samples.py and regenerated docs/sample-validation-report.json and .md with explicit DEFERRED_TO_TASK_004 classification, comparisons_json structural checks, video segment timestamp checks, and 752 evidence_refs_json source_id availability checks (37/37 passed).
+- Expanded tests/test_allocation_policies.py and .github/workflows/validate-evidence.yml.
+- Ran `python -m code.validate_samples` (37/37 passed), `python -m unittest discover -s tests -v` (30/30 passed in 40.181s), and the CI inline validation script ({'scored': 500, 'sample_passed': 37, 'briefs': 30, 'ab_scanned': 98}; pytest not installed locally).
+- Committed hardening code/tests/reports at 93bdce288889d7d97546a56d32b3798a3603f128 and updated GEMINI_REVIEW.md and STATUS.md.
+
+Context:
+tool=Antigravity
+model=Gemini 4 Hydrogen (High)
+Branch=agent/development; Worktree=main; Parent Agent=none; TASK-003.1 complete and ready for ChatGPT review before TASK-004.

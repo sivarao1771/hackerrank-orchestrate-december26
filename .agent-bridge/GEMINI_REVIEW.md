@@ -247,3 +247,35 @@ Every reported issue follows this structure:
   - `ffmpeg`/`ffprobe` are unavailable locally; MP4 duration/dimensions are extracted deterministically from ISO BMFF `mvhd`/`tkhd` atoms.
   - Creative clearance gates requiring semantic visual/UI inspection (e.g., top 76% storefront crop/address, price + 4-line qualifier legibility, tilted dresser/open drawers, in-video pickup-time selector) deliberately return `status="unknown"` and fail closed until VLM/frame inspection is implemented in `TASK-004`.
   - `code/main.py` (500-row `output.csv`), LLM/VLM rationale/creative generation, `code/evaluation/main.py`, `evaluation/evaluation.md`, `evaluation/usage_report.md`, and packaging remain deferred to `TASK-004`.
+
+---
+
+## TASK-003.1: Allocation Hardening, Validation Coverage & Comparison Safety Summary
+
+- **Hardening Commit:** `93bdce288889d7d97546a56d32b3798a3603f128` (`93bdce2`) on `agent/development`
+- **Modified Files:** `code/allocation.py`, `code/comparisons.py`, `code/validate_samples.py`, `docs/sample-validation-report.json`, `docs/sample-validation-report.md`, `tests/test_allocation_policies.py`, `.github/workflows/validate-evidence.yml`
+
+### Mapping of `TASK-003.1` Requirements to Fixes & Tests
+
+1. **Effective Spend Ceilings & Mixed-Path Indivisible Enforcement (`code/allocation.py`):**
+   - Added `_derive_effective_ad_cap` combining `max_spend_usd` and `remaining_capacity` (zero capacity -> `0.0`; positive capacity * observed unit cost -> `capacity_spend_cap_usd`), taking the strictest applicable ceiling (`effective_ad_cap_usd`).
+   - Added `_indivisible_fits` enforcing `block_price_usd <= effective_ad_cap_usd`, `scope_cap_usd`, and remaining budget in divisible, indivisible-only, and mixed divisible/indivisible branches.
+   - Regression coverage (`tests/test_allocation_policies.py`): verified all 17 `remaining_capacity == 0` rows block funding, positive `ad-limit_01` (`remaining_capacity=12`, `max_spend_usd=55.0`) in `case_01` derives `108.0` / `55.0`, synthetic tighter `remaining_capacity=4` binds at `$36`, mixed divisible/indivisible rejects `$131 > $100` cap, and all 537 requests respect every effective ceiling.
+
+2. **Transparent Deterministic-Field Sample Validation (`code/validate_samples.py`, `docs/sample-validation-report.*`):**
+   - Expanded checks across all 37 `sample_output.csv` plans to validate `allocations_json`, `unallocated_budget_usd`, budget conservation, cap compliance, all 270 `decision_metrics_json` rows (including `spend_usd`/`qualifying_outcomes` where present), `comparisons_json` (analyzed `comparison_id` & `arms`, proposed structural fields, test budget math), `creative_recommendations_json` (`ad_variant_id` existence + `video_segment_metrics` timestamp ranges), `evidence_refs_json` (`source_id` availability across all 752 citations), and `case_33` peer mismatch.
+   - Explicitly classified generative/VLM prose fields (`DEFERRED_TO_TASK_004`: `proposed_change`, `reason`, visual references, `finding` prose, `detail` prose, `rationale`) as deferred rather than claiming full generative parity.
+
+3. **Fail-Closed A/B Assignment Validity & All-98 Scan (`code/comparisons.py`):**
+   - Removed the fail-open `else: valid_isolated` fallback; `valid_isolated` now strictly requires verified assignment integrity (`assignment_verified == True`) alongside settled outcomes and non-confounding. Unknown assignment text classifies as `inconclusive_unverified_assignment` (`can_claim_isolated_lift=False`, `can_pool_arms=False`).
+   - Added contamination markers (`"automatic audience expansion"`, `"never used the"`, `"paced to"`, `"replenished"`) and verified deduplication markers (`"passed deduplication"`, `"no replacements joined"`).
+   - **All-98 A/B comparison scan:** `98` unique comparisons scanned: `valid_isolated: 65`, `valid_full_variant_confounded: 17`, `pending_settlement: 11`, `invalid_contaminated: 5` (`ab-test_52`, `ab-test_58`, `ab-test_219`, `ab-test_541`, `ab-test_596`), `inconclusive_unverified_assignment: 0` on real DB (tested synthetically as well). Specifically verified `ab-test_161` -> `valid_isolated` (`assignment_verified=True`) and `ab-test_219` -> `invalid_contaminated` (`assignment_verified=False`, `can_pool_arms=False`).
+
+4. **5-Dimension Peer Comparability (`code/comparisons.py`):**
+   - `PeerBenchmarkAssessment` now evaluates explicit `dimension_checks` across `objective`, `audience`, `measurement_window`, `attribution`, and `incentive` (`match` / `mismatch` / `bounded_difference` / `unknown`), failing closed to `not_comparable` whenever any material dimension differs or is unknown (`case_33` Meesho + missing-metadata regression tests).
+
+### Verification Commands & Results
+- **`python -m code.validate_samples`:** Passed (`Sample validation (deterministic fields): 37/37 passed`).
+- **`python -m unittest discover -s tests -v`:** Passed (`Ran 30 tests in 40.181s`, `OK`).
+- **CI inline Python script:** Passed (`{'scored': 500, 'sample_passed': 37, 'briefs': 30, 'ab_scanned': 98}`).
+- **Environment & residual notes:** `pytest` is not installed locally (`unittest` ran all 30 tests locally; CI runs `pytest -q` on push). Generative fields in `DEFERRED_TO_TASK_004` and semantic VLM creative checks (`status="unknown"` fail-closed) remain deferred to `TASK-004`.
