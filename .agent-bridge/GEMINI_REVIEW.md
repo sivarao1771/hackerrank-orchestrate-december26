@@ -23,7 +23,7 @@ Every reported issue follows this structure:
 
 - **Reviewed Branch / HEAD:** `agent/development` at `8815f94` (code under review from `3c3fd8c`)
 - **Files Inspected:** `code/data_access.py`, `code/evidence.py`, `code/__init__.py`, `tests/test_evidence.py`, `docs/dataset-evidence-audit.md`, `.github/workflows/validate-evidence.yml`, plus all 8 SQLite databases, CSVs, and 30 campaign briefs in `dataset/`.
-- **Overall Assessment:** The temporal filtering structure (`<= request.as_of`) in `ChallengeData` is a solid start, **but there are 2 Critical and 6 High verified bugs/gaps** in `code/data_access.py`, `code/evidence.py`, and `tests/test_evidence.py` that will silently corrupt metric statuses, drop signed reconciliations in favor of operational dashboard exports, crash on campaign brief lookup, and omit peer/creative/request fields needed for scored cases.
+- **Overall Assessment:** The temporal filtering structure (`<= request.as_of`) in `ChallengeData` is a solid start, **but there are 2 Critical and 7 High verified bugs/gaps** (plus 2 Medium and 1 Low) in `code/data_access.py`, `code/evidence.py`, `docs/dataset-evidence-audit.md`, and `tests/test_evidence.py` that will silently corrupt metric statuses, drop signed reconciliations in favor of operational dashboard exports, crash on campaign brief lookup, and omit peer/creative/request fields needed for scored cases.
 
 ---
 

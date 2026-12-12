@@ -11,7 +11,7 @@
 ## Active Task
 
 - **Active Review Task:** None (`TASK-001` **completed** by Gemini; awaiting ChatGPT remediation & `TASK-002`).
-- **Last Completed Review:** `TASK-001` (Independent review of evidence-access foundation) — **2 Critical, 6 High, 2 Medium, 1 Low** findings documented in [`GEMINI_REVIEW.md`](./GEMINI_REVIEW.md).
+- **Last Completed Review:** `TASK-001` (Independent review of evidence-access foundation) — **2 Critical, 7 High, 2 Medium, 1 Low** findings documented in [`GEMINI_REVIEW.md`](./GEMINI_REVIEW.md).
 
 ---
 
