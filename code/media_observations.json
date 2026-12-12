@@ -1,0 +1,461 @@
+{
+  "schema_version": 1,
+  "provenance": "Direct multimodal read_file inspection of all 32 creative-gated media assets, verified by SHA-256 against code/media_manifest.json.",
+  "assets": {
+    "media/amul/nashik-scooping-parlour-1931441694681199.jpg": {
+      "sha256": "2ac05aa5357c7cbc24c51e39e489ca95f87fa4299b39242773f5fce6fa94cf84",
+      "media_type": "image",
+      "summary": "Full uncropped storefront poster: top ~53% storefront photo and bottom dark-blue banner displaying Sambhajinagar address (PLOT NO.-29, GUTTA NO-170, MAHAVEER NAGAR CIDCO, WALUJ MAHANAGAR, SAMBHAJINAGAR, MAHARASHTRA-431136) in the bottom ~24% below the 76% crop threshold.",
+      "features": {
+        "cropped_top_76pct_only": false,
+        "shows_non_nashik_address_in_bottom": true
+      }
+    },
+    "media/apple/android-trade-in-1059952120380116.jpg": {
+      "sha256": "f0e7995f3fa212d1dbe2885fc8222d190445a6b52516460651399e0acfb32705",
+      "media_type": "image",
+      "summary": "Dark/black iPhone front-and-back render on clean light background.",
+      "features": {
+        "dark_device_hero": true,
+        "light_silver_device_hero": false
+      }
+    },
+    "media/apple/iphone-trade-in-1446205074020714.jpg": {
+      "sha256": "dfa18a3ed786bd348178ee9d297675d1d49fd56f2c39fdc5e79dc8c2d9e87291",
+      "media_type": "image",
+      "summary": "Light silver/white iPhone front-and-back render.",
+      "features": {
+        "dark_device_hero": false,
+        "light_silver_device_hero": true
+      }
+    },
+    "media/chagee/tiramisu-teas-1-1714832280077078-01.jpg": {
+      "sha256": "951577ec4a09c80896815c7ecc31426eec6dad24ec2edc789a2f4c88dbdb4578",
+      "media_type": "image",
+      "summary": "Single served cocoa-topped cup labeled 'tea'ramisu Da Hong Pao Milk Tea with Cap' with a 'Da Hong Pao tea' inset.",
+      "features": {
+        "both_matcha_cups": false,
+        "single_serve_oolong": true
+      }
+    },
+    "media/chagee/tiramisu-teas-1-1714832280077078-02.jpg": {
+      "sha256": "bc48b62056e162a1f0544210309bbb1f4ee10de0aa98268d96493ab2a8e10dac",
+      "media_type": "image",
+      "summary": "Two matcha cups side by side: green-topped '1 tea'ramisu Matcha Latte' and cocoa-topped '2 tea'ramisu Matcha Latte with Cap'.",
+      "features": {
+        "both_matcha_cups": true,
+        "single_serve_oolong": false
+      }
+    },
+    "media/flipkart/apparel-first-order-2747340085716616.jpg": {
+      "sha256": "cc7fbf414be9686ee6f6a51276213423eaaecf140a49e4e2444ab51e493e1b46",
+      "media_type": "image",
+      "summary": "Shared lifestyle product image of a man in a black Nike polo shirt; no body-copy text embedded in the image.",
+      "features": {
+        "shared_image_no_body_copy_text": true
+      }
+    },
+    "media/ikea/free-kit-family-context-1336231831609815.jpg": {
+      "sha256": "18910fcb79c79eca313bab5e580bede1938df2591dd472538624b541a3bcfc86",
+      "media_type": "image",
+      "summary": "Headline 'Anchoring furniture keeps homes safer' above woman holding a drill next to child with blocks and an upright white dresser.",
+      "features": {
+        "anchoring_safety_headline": true,
+        "tilted_dresser_open_drawers": false
+      }
+    },
+    "media/ikea/wall-anchoring-general-959169843241535-preview-1881889356124209.jpg": {
+      "sha256": "555558fb98409d134305b82e0a97e9c6b32d1a08da4d2c454493972ef3d4e929",
+      "media_type": "image",
+      "summary": "Tilted white four-drawer dresser with all four drawers open beside a woman gesturing stop; no anchoring headline text.",
+      "features": {
+        "anchoring_safety_headline": false,
+        "tilted_dresser_open_drawers": true
+      }
+    },
+    "media/nike/air-monarch-on-and-off-field-1362780035846833.jpg": {
+      "sha256": "c1a24b1e5c84ac351dd72523cd33c556bc1c53755c5777cd244c6b90b0cf2643",
+      "media_type": "image",
+      "summary": "White Nike Air Monarch IV shoe showing a light/white upper and dark navy contrasting Swoosh.",
+      "features": {
+        "white_light_upper_contrasting_swoosh": true,
+        "all_black_shoe": false
+      }
+    },
+    "media/nike/air-monarch-work-3422506447952881.jpg": {
+      "sha256": "5b6f431ec2dc8feee49f76090b09d0d652b156dadb906102678a76a5aebbaf4b",
+      "media_type": "image",
+      "summary": "All-black Nike Air Monarch IV shoe.",
+      "features": {
+        "white_light_upper_contrasting_swoosh": false,
+        "all_black_shoe": true
+      }
+    },
+    "media/postman/api-platform-finserv-guide-4126846444292440.jpg": {
+      "sha256": "6ebe1c340744153d76f7b3c8d9a82fbbe4f24ec6645b6c19e44430104c2c7a24",
+      "media_type": "image",
+      "summary": "Guide cover titled 'Platform Engineering for Financial Services: From API Sprawl to Governed by Default'.",
+      "features": {
+        "finserv_edition_cover": true,
+        "general_edition_cover": false
+      }
+    },
+    "media/postman/api-platform-guide-908447204974668.jpg": {
+      "sha256": "662b7620fa7162aa9448c4ef9bd165ee6b99edd7f7bae5715f85ce963925a6dc",
+      "media_type": "image",
+      "summary": "Guide cover titled 'API Platform Engineering: From API Sprawl to Governed by Default' without any Financial Services label.",
+      "features": {
+        "finserv_edition_cover": false,
+        "general_edition_cover": true
+      }
+    },
+    "media/ramp/ai-cost-ownership-2699190287187759.jpg": {
+      "sha256": "f8e86ffa7faf2ddccf268ec497521a7b6d40e9245ce1b2f4d88befaac126c79d",
+      "media_type": "image",
+      "summary": "Graphic reading 'AI costs. Clearer ownership. See spend by team, project or key where available.' with cost-ownership table.",
+      "features": {
+        "cost_ownership_breakdown": true
+      }
+    },
+    "media/ramp/ai-spend-visibility-29895819873336825.jpg": {
+      "sha256": "a4d3551494c54f0db28d09441429f55cd8dd47d4da786a878d9c89125c7fbd53",
+      "media_type": "image",
+      "summary": "Graphic reading 'AI spend changed. Know why. Trace changes by provider and model.' without team/project/key ownership breakdown.",
+      "features": {
+        "cost_ownership_breakdown": false
+      }
+    },
+    "media/renault/discover-kangoo-28046608111677272.jpg": {
+      "sha256": "fe24acda3831e505153c723d89e9e56fa6adddc9e090254ba65a2d2d8404466b",
+      "media_type": "image",
+      "summary": "Artwork titled generically 'RENAULT KANGOO VAN' without an E-Tech Electric trim label.",
+      "features": {
+        "etech_electric_trim_text": false
+      }
+    },
+    "media/renault/kangoo-electric-test-drive-958576530566999.jpg": {
+      "sha256": "5f5dc21e8c6925dad8cd04a84ce4e2d41fc129476507396210f61b27bc8a14ae",
+      "media_type": "image",
+      "summary": "Artwork titled 'RENAULT KANGOO E-TECH ELECTRIC' clearly showing the exact E-Tech Electric trim.",
+      "features": {
+        "etech_electric_trim_text": true
+      }
+    },
+    "media/amazon/grocery-feeding-a-household-1075967455322605.mp4": {
+      "sha256": "c021e5978c8fe6187f158eaabfed8836b9d3366dcaeb6012b95a94f7592bf8ce",
+      "media_type": "video",
+      "summary": "Household grocery video showing kids eating together at a shared family meal table at 00:05-00:10.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 15019,
+          "visual_summary": "00:05-00:10 shared family meal table scene; no solo kitchen counter.",
+          "features": {
+            "shared_family_meal_table": true,
+            "solo_kitchen_counter": false
+          }
+        }
+      ]
+    },
+    "media/amazon/grocery-fiber-staples-1651592216504856.mp4": {
+      "sha256": "8f8286d80b648766fcab7d8ff07627f511356f1cd05ffc18fbbdb550243bf95d",
+      "media_type": "video",
+      "summary": "Solo pantry-restock video showing husband drinking green juice at a solo kitchen counter at 00:05-00:10.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 15019,
+          "visual_summary": "00:05-00:10 solo kitchen counter scene; no shared family meal table.",
+          "features": {
+            "shared_family_meal_table": false,
+            "solo_kitchen_counter": true
+          }
+        }
+      ]
+    },
+    "media/att/bring-your-phone-video-1001434886017838.mp4": {
+      "sha256": "ec49adf55a0bb8fd3909f1a644a63b9ef5e7ff88ba9f06535c49ca80f28147a0",
+      "media_type": "video",
+      "summary": "00:01-00:03 unpriced 'Same phones. New plan.' sequence; 00:07-00:10 price-led card 'AT&T unlimited starting at $25/mo per line for 4 lines'.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 6000,
+          "visual_summary": "00:01-00:03 shows unpriced 'Same phones. New plan.' overlay without monthly dollar price or 4-line qualifier.",
+          "features": {
+            "unpriced_same_phones_scene": true,
+            "price_and_four_line_qualifier_legible": false
+          }
+        },
+        {
+          "start_ms": 6001,
+          "end_ms": 12005,
+          "visual_summary": "00:07-00:10 shows 'AT&T unlimited starting at $25/mo per line for 4 lines' visibly on screen.",
+          "features": {
+            "unpriced_same_phones_scene": false,
+            "price_and_four_line_qualifier_legible": true
+          }
+        }
+      ]
+    },
+    "media/cadbury/secret-santa-jeff-6s-1654608049659933.mp4": {
+      "sha256": "e47e8774b9d1cbdabbbac1aae158265b39e4bcfcf1b9834c13ca4d5617160b8f",
+      "media_type": "video",
+      "summary": "Live presenter Jeff opening at 00:00-00:05 in Postal Service booth holding purple 'Send a free gift secretly' board.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 6059,
+          "visual_summary": "Live performer opening (not silent graphic cut during first second).",
+          "features": {
+            "silent_graphic_gift_promise_and_search": false
+          }
+        }
+      ]
+    },
+    "media/cadbury/secret-santa-shushing-santa-10s-4489686971290814.mp4": {
+      "sha256": "0f208dc3891e03ea92f3716ff3e1435044383fc7f8a93c04929cf004a8ba8824",
+      "media_type": "video",
+      "summary": "00:00-00:01 silent purple graphic reading 'Send a free gift secretly to someone special.' and 'Search Cadbury Secret Santa', followed by animated Santa 00:01-00:09.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 1500,
+          "visual_summary": "00:00-00:01 silent purple graphic displays gift promise and 'Search Cadbury Secret Santa'.",
+          "features": {
+            "silent_graphic_gift_promise_and_search": true
+          }
+        },
+        {
+          "start_ms": 1501,
+          "end_ms": 10006,
+          "visual_summary": "00:01-00:09 animated Santa segment.",
+          "features": {
+            "silent_graphic_gift_promise_and_search": false
+          }
+        }
+      ]
+    },
+    "media/cursor/demo-first-review-1533986461599660.mp4": {
+      "sha256": "10992cfb1827925cf34289d6e01a79e6822657451ac396ec366e75e441a21367",
+      "media_type": "video",
+      "summary": "00:00-00:15 opening shows presenter sitting at an open Apple laptop.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 15000,
+          "visual_summary": "Presenter sitting at an open Apple laptop.",
+          "features": {
+            "presenter_at_open_laptop": true,
+            "green_sweater_no_laptop": false
+          }
+        }
+      ]
+    },
+    "media/cursor/review-agent-work-faster-1594766782215046.mp4": {
+      "sha256": "a450e4b6986e41abbc189f42bc1f6349a63299963027c97182cbab11582fe971",
+      "media_type": "video",
+      "summary": "00:00-00:05 green-sweater discussion shot with presenter speaking and no laptop in frame.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 5000,
+          "visual_summary": "Green-sweater discussion shot; laptop is out of frame.",
+          "features": {
+            "presenter_at_open_laptop": false,
+            "green_sweater_no_laptop": true
+          }
+        }
+      ]
+    },
+    "media/github/automate-release-notes-1123269653856922.mp4": {
+      "sha256": "5e0c05a82654b7e849ee608daa722e14d84a08e5d118cfaf3e4f3580008ce6d0",
+      "media_type": "video",
+      "summary": "00:03-00:05 'New automation' setup modal with Name/Trigger/Time of day/Day of week/Prompt fields; 00:08-00:11 generated 'Release notes draft - August 17-21, 2026' with Highlights section.",
+      "segments": [
+        {
+          "start_ms": 2000,
+          "end_ms": 6500,
+          "visual_summary": "00:03-00:05 'New automation' setup dialog showing Trigger, Time of day, Day of week, and Prompt fields.",
+          "features": {
+            "automation_setup_dialog_triggers": true,
+            "generated_draft_highlights": false
+          }
+        },
+        {
+          "start_ms": 7500,
+          "end_ms": 11968,
+          "visual_summary": "00:08-00:11 generated release notes draft with Highlights section visible.",
+          "features": {
+            "automation_setup_dialog_triggers": false,
+            "generated_draft_highlights": true
+          }
+        }
+      ]
+    },
+    "media/hersheys/creme-bars-15s-1419606686685883.mp4": {
+      "sha256": "116610e31f2f5d22c3b6e6781e068460926638439a6e620c106fab9414bb4299",
+      "media_type": "video",
+      "summary": "00:00-00:10 commuter scene inside subway car with train rider in yellow top holding HERSHEY'S Salted Caramel Creme bar; flavor wrapper lettering is not close-up legible.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 10000,
+          "visual_summary": "Train rider in yellow top holding bar inside subway car; lifestyle shot without close-up legible wrapper text.",
+          "features": {
+            "train_rider_holding_bar": true,
+            "legible_salted_caramel_wrapper": false
+          }
+        }
+      ]
+    },
+    "media/hersheys/creme-bars-6s-1071196952278470.mp4": {
+      "sha256": "c73eeb90b9393caca7372697777019d19b84211e37c38349ddc7308bb369f92f",
+      "media_type": "video",
+      "summary": "00:00 isolated hand pack shot with legible 'HERSHEY'S Salted Caramel Creme' wrapper; 00:01-00:02 Affogato bar; train dancers appear only at 00:03.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 3100,
+          "visual_summary": "00:00 opens with isolated hand holding clearly legible 'HERSHEY'S Salted Caramel Creme' bar (train rider not in opening).",
+          "features": {
+            "train_rider_holding_bar": false,
+            "legible_salted_caramel_wrapper": true
+          }
+        }
+      ]
+    },
+    "media/jbl/soundgear-sisters-training-1022795287549995.mp4": {
+      "sha256": "091501a2a5173d7235facd65a23b7415700d96cecfc9ac07d485c5f61906bca5",
+      "media_type": "video",
+      "summary": "00:00-00:04.5 forward-facing outdoor running opening with caption 'Signed up for a 5K with my runner sister... accidentally joined training camp'; 00:31-00:36 side-on running clip showing blue open-ear clip in motion.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 5000,
+          "visual_summary": "00:00-00:04 forward-facing outdoor running with 5K/training-camp caption.",
+          "features": {
+            "forward_facing_running_training": true,
+            "side_on_blue_clip_moving": false
+          }
+        },
+        {
+          "start_ms": 31000,
+          "end_ms": 36500,
+          "visual_summary": "00:32-00:35 side-on view while moving showing the blue open-ear clip position on ear.",
+          "features": {
+            "forward_facing_running_training": false,
+            "side_on_blue_clip_moving": true
+          }
+        }
+      ]
+    },
+    "media/lovable/tools-that-fit-15s-2671352843267916.mp4": {
+      "sha256": "a92f1ba9e1a3db4ebc15e0053fc2cae7af5c3bc5e84a3b3cedd7a7efaa7ef669",
+      "media_type": "video",
+      "summary": "00:00-00:05 'Still sorting shifts in the group chat?' problem scene + prompt; 00:06-00:11 populated 'This week' shift schedule table (Maya Chen, Leo Ramos, Sam Whitfield, Priya Nair).",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 5500,
+          "visual_summary": "00:00-00:05 shows group-chat shift-sorting problem and prompt.",
+          "features": {
+            "group_chat_problem_scene": true,
+            "populated_weekly_shift_schedule": false
+          }
+        },
+        {
+          "start_ms": 6000,
+          "end_ms": 12000,
+          "visual_summary": "00:06-00:11 shows populated weekly shift schedule table.",
+          "features": {
+            "group_chat_problem_scene": false,
+            "populated_weekly_shift_schedule": true
+          }
+        }
+      ]
+    },
+    "media/samsung/fold8-quick-share-2640137879781161.mp4": {
+      "sha256": "54c9fbf06c627531fa7a4b52a754c8ad416efc8b4ed2190eb8fdc20a3f2db9da",
+      "media_type": "video",
+      "summary": "00:00-00:05 'SAMSUNG presents' title + 'switchers' cast living-room opening; 00:08-00:10 Fold8 device screen visibly labeled 'Quick Share'.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 5500,
+          "visual_summary": "00:00-00:05 cast-led living-room teaser with 'SAMSUNG presents' introduction.",
+          "features": {
+            "samsung_presents_cast_intro": true,
+            "fold8_quick_share_label": false
+          }
+        },
+        {
+          "start_ms": 7500,
+          "end_ms": 12500,
+          "visual_summary": "00:08-00:10 Fold8 screen visibly labeled 'Quick Share'.",
+          "features": {
+            "samsung_presents_cast_intro": false,
+            "fold8_quick_share_label": true
+          }
+        }
+      ]
+    },
+    "media/starbucks/scheduled-pickup-1094349916323568.mp4": {
+      "sha256": "08d02f11cb52ac9dce6da9fce9ba23812b932fb6633b96cbd634d91009188d23",
+      "media_type": "video",
+      "summary": "00:00-00:03 lifestyle intro and 'Order ahead in the app' without pickup selector; 00:04-00:06 animated UI pickup-time dropdown ('ASAP in 3-6 mins', '11:10-11:15', '11:15-11:20'); 00:07-00:09 end card. Live interactive selector functionality cannot be proven from video playback alone.",
+      "segments": [
+        {
+          "start_ms": 0,
+          "end_ms": 3999,
+          "visual_summary": "00:00-00:03 'Coffee break? We've got you.' and 'Order ahead in the app'; ends before 00:04 pickup-time selector.",
+          "features": {
+            "pickup_selector_depicted_in_video": false,
+            "interactive_pickup_selector_live_functional": false
+          }
+        },
+        {
+          "start_ms": 4000,
+          "end_ms": 10006,
+          "visual_summary": "00:04-00:06 visibly depicts animated pickup-time dropdown selector, but interactive live functionality is not verifiable from non-interactive video frames alone.",
+          "features": {
+            "pickup_selector_depicted_in_video": true,
+            "interactive_pickup_selector_live_functional": null
+          }
+        }
+      ]
+    },
+    "media/stripe/get-paid-without-code-956203527035969.mp4": {
+      "sha256": "4d89c7306b0ab1fcb8847b9d7f18fb6b16f530e39adfe587e215def6095a5378",
+      "media_type": "video",
+      "summary": "00:21-00:24 example checkout UI with readable payment-method list (Card, AU BECS Direct Debit, WeChat, Alipay, Pay with Link).",
+      "segments": [
+        {
+          "start_ms": 20000,
+          "end_ms": 25920,
+          "visual_summary": "00:21-00:24 example checkout and payment-method list visible; no purple Payment Links title card.",
+          "features": {
+            "example_checkout_and_payment_methods": true,
+            "purple_payment_links_title_card": false
+          }
+        }
+      ]
+    },
+    "media/stripe/share-a-payment-link-1683921193299585.mp4": {
+      "sha256": "9ca1992e45a042047f27da99b46e4973bcd38536222882194b446ad2dce296df",
+      "media_type": "video",
+      "summary": "00:20-00:24 purple Payment Links title card reading 'Start selling in minutes with payment links'; no checkout payment-method list.",
+      "segments": [
+        {
+          "start_ms": 20000,
+          "end_ms": 26500,
+          "visual_summary": "00:20-00:24 purple Payment Links title card visible; no checkout capture.",
+          "features": {
+            "example_checkout_and_payment_methods": false,
+            "purple_payment_links_title_card": true
+          }
+        }
+      ]
+    }
+  }
+}

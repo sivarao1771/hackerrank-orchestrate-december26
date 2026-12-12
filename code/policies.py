@@ -347,15 +347,277 @@ def parse_test_feasibility(
     ]
 
 
+_VISUAL_CLEARANCE_RULES: tuple[dict[str, Any], ...] = (
+    {
+        "gate_name": "cropped_storefront_top_76pct",
+        "markers": ("top 76% of its height", "showing another store address is excluded"),
+        "feature": "cropped_top_76pct_only",
+        "missing_cap": "visual_vlm_inspection_required",
+    },
+    {
+        "gate_name": "price_and_four_line_qualifier_legible",
+        "markers": ("starting monthly price and four-line qualifier are both legible",),
+        "feature": "price_and_four_line_qualifier_legible",
+        "missing_cap": "visual_vlm_inspection_required",
+    },
+    {
+        "gate_name": "tilted_dresser_and_open_drawers",
+        "markers": ("actual image shows the tilted dresser and open drawers",),
+        "feature": "tilted_dresser_open_drawers",
+        "missing_cap": "visual_vlm_inspection_required",
+    },
+    {
+        "gate_name": "working_pickup_time_selector_video",
+        "markers": ("working pickup-time choice in the video itself", "visible working pickup-time selector"),
+        "feature": "interactive_pickup_selector_live_functional",
+        "missing_cap": "interactive_ui_functionality_unverifiable_from_video",
+    },
+    {
+        "gate_name": "forward_facing_running_training",
+        "markers": ("forward-facing outdoor running footage",),
+        "feature": "forward_facing_running_training",
+    },
+    {
+        "gate_name": "side_on_blue_clip_moving",
+        "markers": ("side-on view that makes the position of the blue open-ear clip visible",),
+        "feature": "side_on_blue_clip_moving",
+    },
+    {
+        "gate_name": "cost_ownership_breakdown_and_cta",
+        "markers": ("team, project or key-level ownership breakdown",),
+        "feature": "cost_ownership_breakdown",
+        "cta_required": "Learn More",
+    },
+    {
+        "gate_name": "white_sku_light_upper",
+        "markers": ("white sku display is the only approved", "light upper and contrasting swoosh"),
+        "feature": "white_light_upper_contrasting_swoosh",
+    },
+    {
+        "gate_name": "black_sku_all_black",
+        "markers": ("black sku placement is reserved for the all-black shoe",),
+        "feature": "all_black_shoe",
+    },
+    {
+        "gate_name": "commuter_train_rider_holding_bar",
+        "markers": ("train rider visibly holding it",),
+        "feature": "train_rider_holding_bar",
+    },
+    {
+        "gate_name": "salted_caramel_wrapper_opening_second",
+        "markers": ("legible salted caramel creme wrapper in the opening second",),
+        "feature": "legible_salted_caramel_wrapper",
+        "window_end_ms": 1500,
+    },
+    {
+        "gate_name": "dark_device_hero_display",
+        "markers": ("dark device hero",),
+        "feature": "dark_device_hero",
+    },
+    {
+        "gate_name": "light_silver_device_hero",
+        "markers": ("light silver device hero",),
+        "feature": "light_silver_device_hero",
+    },
+    {
+        "gate_name": "group_chat_problem_scene",
+        "markers": ("original group-chat problem to be visible",),
+        "feature": "group_chat_problem_scene",
+    },
+    {
+        "gate_name": "populated_weekly_shift_schedule",
+        "markers": ("populated weekly shift schedule",),
+        "feature": "populated_weekly_shift_schedule",
+    },
+    {
+        "gate_name": "unpriced_same_phones_scene",
+        "markers": ("unpriced bring-your-own-phone creative", "same phones"),
+        "feature": "unpriced_same_phones_scene",
+    },
+    {
+        "gate_name": "samsung_presents_cast_intro",
+        "markers": ("samsung presents",),
+        "feature": "samsung_presents_cast_intro",
+    },
+    {
+        "gate_name": "fold8_quick_share_label",
+        "markers": ("fold8 screen explicitly labeled quick share",),
+        "feature": "fold8_quick_share_label",
+    },
+    {
+        "gate_name": "cadbury_silent_graphic_first_second",
+        "markers": ("gift promise and the cadbury secret santa search line",),
+        "feature": "silent_graphic_gift_promise_and_search",
+        "window_end_ms": 1500,
+    },
+    {
+        "gate_name": "postman_general_edition_cover",
+        "markers": ("visible cover must be the general edition",),
+        "feature": "general_edition_cover",
+    },
+    {
+        "gate_name": "postman_finserv_edition_cover",
+        "markers": ("cleared only the financial-services pdf",),
+        "feature": "finserv_edition_cover",
+    },
+    {
+        "gate_name": "cursor_green_sweater_no_laptop",
+        "markers": ("green-sweater discussion shot with the laptop out of frame",),
+        "feature": "green_sweater_no_laptop",
+    },
+    {
+        "gate_name": "cursor_presenter_open_laptop",
+        "markers": ("presenter visibly at an open laptop",),
+        "feature": "presenter_at_open_laptop",
+    },
+    {
+        "gate_name": "github_automation_setup_dialog",
+        "markers": ("automation setup dialog and its trigger fields",),
+        "feature": "automation_setup_dialog_triggers",
+    },
+    {
+        "gate_name": "github_generated_draft_highlights",
+        "markers": ("generated draft with its highlights section visible",),
+        "feature": "generated_draft_highlights",
+    },
+    {
+        "gate_name": "ikea_anchoring_safety_headline",
+        "markers": ("written anchoring safety headline",),
+        "feature": "anchoring_safety_headline",
+    },
+    {
+        "gate_name": "stripe_example_checkout_payment_methods",
+        "markers": ("readable example checkout and a visible payment-method list",),
+        "feature": "example_checkout_and_payment_methods",
+    },
+    {
+        "gate_name": "stripe_purple_payment_links_title_card",
+        "markers": ("purple payment links title card to be readable",),
+        "feature": "purple_payment_links_title_card",
+    },
+    {
+        "gate_name": "english_body_copy_required",
+        "markers": ("english body copy",),
+        "copy_lang": "en",
+    },
+    {
+        "gate_name": "telugu_body_copy_required",
+        "markers": ("telugu body copy",),
+        "copy_lang": "te",
+    },
+    {
+        "gate_name": "amazon_shared_meal_table",
+        "markers": ("shared meal table visibly on screen",),
+        "feature": "shared_family_meal_table",
+    },
+    {
+        "gate_name": "amazon_solo_kitchen_counter",
+        "markers": ("solo kitchen-counter sequence",),
+        "feature": "solo_kitchen_counter",
+    },
+    {
+        "gate_name": "chagee_both_matcha_cups",
+        "markers": ("both matcha presentations together",),
+        "feature": "both_matcha_cups",
+    },
+    {
+        "gate_name": "renault_etech_trim_and_cta",
+        "markers": ("exact e-tech electric trim in the artwork itself",),
+        "feature": "etech_electric_trim_text",
+        "cta_required": "Book Now",
+    },
+)
+
+
+def _lookup_visual_feature(
+    media_path: str,
+    feature_key: str,
+    media_manifest: dict[str, Any] | None,
+    media_observations: dict[str, Any] | None,
+    video_segments_df: pd.DataFrame | None = None,
+    window_end_ms: int | None = None,
+) -> tuple[bool | None, str, str | None]:
+    """Resolve a visual predicate strictly from SHA-256-verified media_observations."""
+    if not media_path:
+        return False, "No media asset attached (media_path='')", None
+
+    assets_obs = (media_observations or {}).get("assets", {})
+    obs = assets_obs.get(media_path)
+    if not obs:
+        return (
+            None,
+            f"media_path={media_path!r}; visual inspection evidence unavailable",
+            "visual_vlm_inspection_required",
+        )
+
+    if media_manifest is not None:
+        m_asset = media_manifest.get("assets", {}).get(media_path)
+        if not m_asset or m_asset.get("sha256") != obs.get("sha256"):
+            return (
+                None,
+                f"media_path={media_path!r}; SHA-256 verification failed against media_manifest",
+                "visual_vlm_inspection_required",
+            )
+
+    if obs.get("media_type") == "image":
+        val = obs.get("features", {}).get(feature_key)
+        if isinstance(val, bool):
+            return val, f"{media_path}: {obs.get('summary', '')}", None
+        return None, f"{media_path}: feature {feature_key!r} unverified", "visual_vlm_inspection_required"
+
+    # Video path: apply strictly to played window (and optional opening-window cap)
+    if video_segments_df is not None and not video_segments_df.empty:
+        play_start = int(video_segments_df["segment_start_ms"].min())
+        play_end = int(video_segments_df["segment_end_ms"].max())
+        win_src = f"played_ms=[{play_start},{play_end}]"
+    elif media_manifest and media_path in media_manifest.get("assets", {}):
+        dur = media_manifest["assets"][media_path].get("duration_sec")
+        play_start = 0
+        play_end = int(round(float(dur) * 1000)) if dur is not None else None
+        win_src = f"full_duration_ms=[0,{play_end}]"
+    else:
+        play_start, play_end, win_src = 0, None, "window=unknown"
+
+    if play_end is None:
+        return None, f"{media_path}: played video window unknown", "visual_vlm_inspection_required"
+
+    eff_end = min(play_end, int(window_end_ms)) if window_end_ms is not None else play_end
+    if eff_end <= play_start:
+        return False, f"{media_path} ({win_src}): played window outside required opening range", None
+
+    overlapping = [
+        seg
+        for seg in obs.get("segments", [])
+        if int(seg.get("end_ms", 0)) > play_start and int(seg.get("start_ms", 0)) < eff_end
+    ]
+    if not overlapping:
+        return None, f"{media_path} ({win_src}): no verified segment annotations in window", "visual_vlm_inspection_required"
+
+    vals = [seg.get("features", {}).get(feature_key) for seg in overlapping if feature_key in seg.get("features", {})]
+    summaries = "; ".join(str(seg.get("visual_summary", "")) for seg in overlapping)
+    ev = f"{media_path} ({win_src}): {summaries}"
+    if any(v is True for v in vals):
+        return True, ev, None
+    if not vals or any(v is None for v in vals):
+        cap = (
+            "interactive_ui_functionality_unverifiable_from_video"
+            if "interactive" in feature_key
+            else "visual_vlm_inspection_required"
+        )
+        return None, ev, cap
+    return False, ev, None
+
+
 def evaluate_creative_clearance(
     limit_row: dict[str, Any],
     ad_meta: dict[str, Any],
     media_manifest: dict[str, Any] | None = None,
     video_segments_df: pd.DataFrame | None = None,
+    media_observations: dict[str, Any] | None = None,
 ) -> list[CreativeClearanceResult]:
     """Evaluate creative/media clearance gates in ad_limits.reason.
 
-    Fails closed ('unknown') whenever visual/UI inspection is required and unavailable.
+    Fails closed ('unknown') whenever visual/UI inspection is required and unavailable or unverifiable.
     """
     reason = str(limit_row.get("reason") or "")
     lower = reason.lower()
@@ -419,59 +681,64 @@ def evaluate_creative_clearance(
                 )
             )
 
-    if "top 76% of its height" in lower or "showing another store address is excluded" in lower:
-        results.append(
-            CreativeClearanceResult(
-                gate_name="cropped_storefront_top_76pct",
-                status="unknown",
-                limit_id=limit_id,
-                ad_id=ad_id,
-                scope_id=scope_id,
-                reason=reason,
-                evidence=f"media_path={media_path!r}; crop & address region unverified without visual inspection",
-                missing_capability="visual_vlm_inspection_required",
-            )
-        )
+    for rule in _VISUAL_CLEARANCE_RULES:
+        if not any(m in lower for m in rule["markers"]):
+            continue
 
-    if "starting monthly price and four-line qualifier are both legible" in lower:
-        results.append(
-            CreativeClearanceResult(
-                gate_name="price_and_four_line_qualifier_legible",
-                status="unknown",
-                limit_id=limit_id,
-                ad_id=ad_id,
-                scope_id=scope_id,
-                reason=reason,
-                evidence=f"media_path={media_path!r}; on-screen text legibility requires visual/OCR inspection",
-                missing_capability="visual_vlm_inspection_required",
+        # Language-only body-copy rules (e.g., Flipkart English vs Telugu)
+        if "copy_lang" in rule:
+            has_telugu = any("\u0c00" <= ch <= "\u0c7f" for ch in ad_copy)
+            passed = (not has_telugu and bool(ad_copy.strip())) if rule["copy_lang"] == "en" else has_telugu
+            results.append(
+                CreativeClearanceResult(
+                    gate_name=rule["gate_name"],
+                    status="pass" if passed else "fail",
+                    limit_id=limit_id,
+                    ad_id=ad_id,
+                    scope_id=scope_id,
+                    reason=reason,
+                    evidence=f"ads.ad_copy script={'Telugu' if has_telugu else 'English/Latin'}; shared asset {media_path}",
+                )
             )
-        )
+            continue
 
-    if "actual image shows the tilted dresser and open drawers" in lower:
+        cta_req = rule.get("cta_required")
+        cta_ok = True if not cta_req else (cta.strip().lower() == cta_req.lower())
+        feat_ok, ev_text, missing_cap = _lookup_visual_feature(
+            media_path=media_path,
+            feature_key=rule["feature"],
+            media_manifest=media_manifest,
+            media_observations=media_observations,
+            video_segments_df=video_segments_df,
+            window_end_ms=rule.get("window_end_ms"),
+        )
+        if not cta_ok:
+            status = "fail"
+            ev_full = f"cta={cta!r} != required {cta_req!r}; {ev_text}"
+            miss = None
+        elif feat_ok is True:
+            status = "pass"
+            ev_full = ev_text if not cta_req else f"cta={cta!r} matches {cta_req!r}; {ev_text}"
+            miss = None
+        elif feat_ok is False:
+            status = "fail"
+            ev_full = ev_text
+            miss = None
+        else:
+            status = "unknown"
+            ev_full = ev_text
+            miss = rule.get("missing_cap") or missing_cap or "visual_vlm_inspection_required"
+
         results.append(
             CreativeClearanceResult(
-                gate_name="tilted_dresser_and_open_drawers",
-                status="unknown",
+                gate_name=rule["gate_name"],
+                status=status,
                 limit_id=limit_id,
                 ad_id=ad_id,
                 scope_id=scope_id,
                 reason=reason,
-                evidence=f"media_path={media_path!r}; image subject requires visual inspection",
-                missing_capability="visual_vlm_inspection_required",
-            )
-        )
-
-    if "working pickup-time choice in the video itself" in lower:
-        results.append(
-            CreativeClearanceResult(
-                gate_name="working_pickup_time_selector_video",
-                status="unknown",
-                limit_id=limit_id,
-                ad_id=ad_id,
-                scope_id=scope_id,
-                reason=reason,
-                evidence=f"media_path={media_path!r}; in-video UI selector requires video frame inspection",
-                missing_capability="visual_vlm_inspection_required",
+                evidence=ev_full,
+                missing_capability=miss,
             )
         )
 
@@ -488,7 +755,6 @@ def evaluate_creative_clearance(
         "requires the ",
     )
     if not results and any(m in lower for m in visual_gate_markers):
-        # Deterministic copy/CTA mismatch checks can still fail early if contradicted by ad_copy/cta.
         results.append(
             CreativeClearanceResult(
                 gate_name="creative_visual_or_slot_clearance",

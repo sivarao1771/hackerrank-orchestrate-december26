@@ -205,3 +205,12 @@ def load_or_build_media_manifest(root: Path, cache_path: Path | None = None) -> 
     manifest = build_media_manifest(root)
     target.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return manifest
+
+
+def load_media_observations(root: Path, obs_path: Path | None = None) -> dict[str, Any]:
+    """Load verified multimodal visual observations if present, else empty dict."""
+    root = Path(root)
+    target = obs_path or (root / "code" / "media_observations.json")
+    if not target.is_file():
+        return {"schema_version": 1, "assets": {}}
+    return json.loads(target.read_text(encoding="utf-8"))

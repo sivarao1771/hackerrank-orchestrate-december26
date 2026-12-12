@@ -94,6 +94,7 @@ def evaluate_candidates(
     data: ChallengeData,
     request: RequestContext,
     media_manifest: dict[str, Any] | None = None,
+    media_observations: dict[str, Any] | None = None,
 ) -> list[CandidateEvaluation]:
     """Aggregate eligible deliveries per (scope_id, ad_id) and enforce all evidence/policy gates."""
     scopes_df = data.scopes_for(request, eligible_only=True)
@@ -215,6 +216,7 @@ def evaluate_candidates(
                 ad_meta=ad_meta,
                 media_manifest=media_manifest,
                 video_segments_df=deliv_vsegs,
+                media_observations=media_observations,
             )
 
         capacity_spend_cap, effective_ad_cap = _derive_effective_ad_cap(
@@ -435,9 +437,15 @@ def plan_request(
     data: ChallengeData,
     request: RequestContext,
     media_manifest: dict[str, Any] | None = None,
+    media_observations: dict[str, Any] | None = None,
 ) -> AllocationPlanResult:
     """Produce a complete deterministic allocation, metrics, comparison, and policy plan for a request."""
-    candidates = evaluate_candidates(data, request, media_manifest=media_manifest)
+    candidates = evaluate_candidates(
+        data,
+        request,
+        media_manifest=media_manifest,
+        media_observations=media_observations,
+    )
     fundable = [c for c in candidates if c.eligible_for_funding]
 
     allocations: list[dict[str, Any]] = []

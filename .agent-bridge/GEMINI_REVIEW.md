@@ -279,3 +279,31 @@ Every reported issue follows this structure:
 - **`python -m unittest discover -s tests -v`:** Passed (`Ran 30 tests in 40.181s`, `OK`).
 - **CI inline Python script:** Passed (`{'scored': 500, 'sample_passed': 37, 'briefs': 30, 'ab_scanned': 98}`).
 - **Environment & residual notes:** `pytest` is not installed locally (`unittest` ran all 30 tests locally; CI runs `pytest -q` on push). Generative fields in `DEFERRED_TO_TASK_004` and semantic VLM creative checks (`status="unknown"` fail-closed) remain deferred to `TASK-004`.
+
+---
+
+## TASK-004: Multimodal Creative Analysis, End-to-End Pipeline, Evaluation & Packaging Summary
+
+- **Deliverables Implemented & Verified:**
+  - [`code/media_observations.json`](../code/media_observations.json) + [`code/media_index.py`](../code/media_index.py): Recorded genuine SHA-256-verified multimodal `read_file` inspection findings across all 32 creative-gated assets (17 images, 15 videos with millisecond segment boundaries), added `load_media_observations`, and enforced SHA-256 checksum matching against `code/media_manifest.json`.
+  - [`code/policies.py`](../code/policies.py) & [`code/allocation.py`](../code/allocation.py): Wired `_lookup_visual_feature` and declarative `_VISUAL_CLEARANCE_RULES` into `evaluate_creative_clearance`, resolving 34/38 creative-gated scored requests deterministically (`pass`/`fail`), failing closed on uncropped Amul storefront photos (`case_52`, `case_457`: bottom ~24% shows non-Nashik Sambhajinagar address), and failing closed (`status="unknown"`, `missing_capability="interactive_ui_functionality_unverifiable_from_video"`) on live interactive pickup-time UI selector requests (`case_236` `ad_13`, `case_394` `ad_193`) because non-interactive video playback cannot prove live UI interactivity.
+  - [`code/reasoning.py`](../code/reasoning.py): Generates grounded `creative_recommendations_json`, `comparisons_json` (analyzed AB tests preserving `assignment_method` caveats + confounders/contamination + proposed test designs with pricing/capacity/deadline math), `evidence_refs_json` (all cutoff-safe `source_id`s, distinguishing `remaining_capacity` proxy spend ceiling assumptions from direct `max_spend_usd`, keeping peer deliveries separated), and concise `rationale`. Fixed multi-snapshot peer `set_index` bug discovered on all 168 peer-benchmark cases (`peer_authoritative_outcomes_for` / `peer_latest_secondary_for`).
+  - [`code/main.py`](../code/main.py), [`code/requirements.txt`](../code/requirements.txt), [`code/README.md`](../code/README.md): Generates UTF-8 LF `output.csv` with exact 8-column header and compact single-line JSON arrays across all 500 scored requests plus structured per-case execution traces in `code/evaluation/scored_traces.jsonl`. Supports both `python -m code.main` and standalone extracted execution (`python main.py --root ...`).
+  - [`code/evaluation/main.py`](../code/evaluation/main.py), [`code/evaluation/evaluation.md`](../code/evaluation/evaluation.md), [`code/evaluation/usage_report.md`](../code/evaluation/usage_report.md): Independently audits all 500 `output.csv` rows and trace files across format, JSON types (`null` vs numeric `0` confirmed zero counts), budget conservation, eligibility, spend ceilings, `as_of` cutoff citations, AB/peer caveats, creative clearance, and video timestamps. Verified **500/500 passed** (including **2 fail-closed caveats**: `case_236`, `case_394`), **0 failed**, `global_issues=[]`. Documented exact `0` runtime external LLM calls / `$0.0000` runtime cost plus pre-run IDE `read_file` visual inspection provenance without fabricating token telemetry.
+  - [`tests/test_end_to_end_pipeline.py`](../tests/test_end_to_end_pipeline.py) & [`.github/workflows/validate-evidence.yml`](../.github/workflows/validate-evidence.yml): Added end-to-end sample CSV/trace verification, verified creative gate + tampered-hash fail-closed tests, confirmed-zero vs pending-null serialization tests, and isolated evaluator tamper detection.
+
+### Local Verification & Packaging Results
+- **`python -m code.main`:** Passed (`Generated 500 rows -> output.csv`, `500` JSONL traces in `code/evaluation/scored_traces.jsonl`).
+- **`python -m code.evaluation.main`:** Passed (`Evaluation complete: 500/500 passed (2 fail-closed caveats), 0 failed, global_issues=[]`).
+- **`python -m code.validate_samples`:** Passed (`Sample validation (deterministic fields): 37/37 passed`).
+- **`python -m unittest discover -s tests -v`:** Passed (`Ran 33 tests in 158.156s`, `OK`; `pytest` not installed locally — CI installs & runs `pytest -q`).
+- **Packages generated locally (excluded from git commit per `SUBMISSION.md` / `AGENTS.md`):**
+  - `output.csv` (500 unique scored `case_id`s, LF, UTF-8 without BOM, exact 8-column header).
+  - `code.zip` (`19` files, clean ZIP `testzip=None`, extracted cleanly to temp dir and verified `python main.py --root ... --sample` exit `0`).
+  - `chat_transcript.zip` (`log.txt` + `agent-trace.zip` at root; genuine Antigravity `transcript.jsonl` scanned for secrets with `0` hits).
+
+### Unresolved Limitations (Transparently Documented)
+- `case_236` (`ad_13`) and `case_394` (`ad_193`) fail closed (`status="unknown"`, `$0` allocated) because live interactive UI selector functionality cannot be verified from MP4 video frames alone.
+- `case_52` and `case_457` allocate `$0` because the uncropped storefront image displays a non-Nashik (Sambhajinagar) store address in the bottom ~24%; deployment requires cropping to the top 76%.
+- Positive `remaining_capacity` ceilings (`ad-limit_01`) continue to rely on observed unit CPO proxy conversion (`capacity_spend_cap_usd`), explicitly labeled in `evidence_refs_json` and `rationale`.
+- `pytest` and `ffmpeg` are absent from the local Windows Python 3.11 environment; CI runs `python -m pytest -q` on Ubuntu Linux / Python 3.12.

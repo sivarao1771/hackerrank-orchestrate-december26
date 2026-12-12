@@ -23,6 +23,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --disable-pip-version-check pandas pytest
+      - run: python -m code.main
+      - run: python -m code.evaluation.main
+      - run: python -m code.validate_samples
       - run: python -m pytest -q
       - name: Validate all 37 sample plans and 537 requests
         run: |
