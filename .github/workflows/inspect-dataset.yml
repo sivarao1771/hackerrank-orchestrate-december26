@@ -1,0 +1,36 @@
+name: Inspect challenge dataset
+
+on:
+  push:
+    branches:
+      - agent/development
+    paths:
+      - ".agent/inspect_dataset.py"
+      - ".github/workflows/inspect-dataset.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out working branch
+        uses: actions/checkout@v4
+        with:
+          ref: agent/development
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install preview dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Export dataset schemas and records
+        run: python .agent/inspect_dataset.py
+      - name: Upload inspection bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: dataset-inspection
+          path: dataset-inspection.zip
+          if-no-files-found: error
+          retention-days: 2
