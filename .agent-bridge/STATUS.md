@@ -30,6 +30,18 @@
 2. `TASK-001` independent review (`6e896c7`, `df41fe4`) and `TASK-002` evidence foundation remediation (`c5de058`, `d8cf4d3`, CI run `48993667914` green).
 3. `TASK-003` deterministic allocation, policy, comparison, and media-index engine (`e0511d4`): verified against all 37 worked sample plans (`case_12`, `case_25`, etc.), indivisible placements, net-value finance & single-incentive rules, test capacity/day-zero deadline math, multi-delivery aggregation, A/B confounding/contamination blocking, and peer comparability (`case_33`).
 
+
+## Active Task — TASK-003.1
+
+- **Owner:** Gemini implementation agent
+- **Status:** Assigned; ready for latest `origin/agent/development` pull.
+- **Assignment commit:** 508390d39b7ae68bab1a6d5be0d0fc629ca7aeec
+- **Scope:** Enforce effective remaining-capacity/ad/scope ceilings in all allocation paths; expand truthful deterministic-field sample validation; require verified A/B assignment integrity before isolated causal claims; strengthen peer comparability across objective, audience, measurement window, attribution, and incentives.
+- **Required regression cases:** 17 zero-capacity rows; positive-capacity `ad-limit_01` in `case_01`; mixed-path indivisible block > ad cap; `ab-test_161` and `ab-test_219`; existing cross-eligibility cases; peer `case_33`; `case_12` and `case_25`.
+- **Validation required:** full unit tests, all 37 reference plans with exact checked/deferred field coverage, all 537 requests, and all 98 A/B comparisons scanned and summarized.
+- **Restrictions:** Do not start TASK-004, modify `main`, force-push, fabricate media inspection/traces, or submit to HackerRank. Do not edit ChatGPT-owned `.agent-bridge/CHATGPT_ANALYSIS.md`.
+- **Previous TASK-003 CI:** GitHub Actions run `48996288230` passed on coordination commit `2dfd02f`.
+
 ## Known Blockers / Remaining Scope (Deferred to `TASK-004`)
 
 - Visual/semantic VLM inspection for creative clearance gates that fail closed (`status="unknown"`) in deterministic mode.
