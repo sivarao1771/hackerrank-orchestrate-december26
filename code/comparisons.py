@@ -26,6 +26,16 @@ _CONTAMINATION_PATTERNS = (
     "paced to",
 )
 
+_NEGATABLE_CONTAMINATION_PATTERNS = {
+    "repeat shopper",
+    "repeat shoppers",
+    "already exposed",
+    "overlapping",
+    "audience expansion",
+    "automatic audience expansion",
+    "replenished",
+}
+
 _RANDOMIZED_EXCLUSIVE_PATTERNS = (
     "mutually exclusive",
     "independent post-flight roster reconciliation",
@@ -41,6 +51,10 @@ _CONFOUNDING_PATTERNS = (
     "varied both ",
     "multiple ",
     "also changed",
+    "cta difference",
+    "cta changed",
+    "edition and destination",
+    "two elements",
 )
 
 
@@ -91,6 +105,47 @@ class PeerBenchmarkAssessment:
     secondary_status: str
 
 
+def _has_affirmative_pattern(text: str, pat: str) -> bool:
+    """Detect pat in text unless immediately negated (e.g. 'no overlapping households')."""
+    if pat not in _NEGATABLE_CONTAMINATION_PATTERNS:
+        return pat in text
+    for m in re.finditer(re.escape(pat), text):
+        prefix = text[max(0, m.start() - 28) : m.start()]
+        if re.search(r"\b(?:no|not|without|zero|free\s+of|neither)\s+(?:any\s+|further\s+|shared\s+)?$", prefix):
+            continue
+        return True
+    return False
+
+
+def _detect_copy_language(text: str) -> str:
+    if any("\u0900" <= ch <= "\u097f" for ch in text):
+        return "devanagari"
+    if any("\u0c00" <= ch <= "\u0c7f" for ch in text):
+        return "telugu"
+    low = text.lower()
+    if any(tok in low for tok in ("prueba ", "modo de prueba", "tu enlace", "clientes")):
+        return "spanish"
+    return "english"
+
+
+def _concise_summary_list(items: list[str]) -> tuple[str, ...]:
+    """Deduplicate and condense repetitive arm-level descriptions cleanly (M12)."""
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in items:
+        s = re.sub(r"\s+", " ", str(raw or "")).strip()
+        if not s:
+            continue
+        # Strip boilerplate prefixes like "This is the Brand control in City."
+        s = re.sub(r"^This is the .+?(?:control|treatment) in .+?\.\s*", "", s)
+        s = re.sub(r"^The planned comparison changed the presentation\.\s*", "", s)
+        s = re.sub(r"\s*Use the (?:served )?ad catalog.+?\.\s*$", ".", s).strip()
+        if s and s not in seen:
+            seen.add(s)
+            cleaned.append(s)
+    return tuple(cleaned) if cleaned else tuple(sorted({str(x).strip() for x in items if str(x).strip()}))
+
+
 def _detect_confounding(changed_texts: list[str]) -> tuple[bool, list[str]]:
     joined = " ".join(changed_texts).lower()
     reasons: list[str] = []
@@ -133,7 +188,7 @@ def evaluate_ab_comparisons_for_request(
         joined_assign = " ".join(assignment_texts).lower()
         contaminated = False
         for pat in _CONTAMINATION_PATTERNS:
-            if pat in joined_assign:
+            if _has_affirmative_pattern(joined_assign, pat):
                 contaminated = True
                 caveats.append(f"assignment_caveat:{pat}")
 
@@ -147,6 +202,33 @@ def evaluate_ab_comparisons_for_request(
         changed_texts = grp["changed_element"].astype(str).tolist()
         confounded, conf_reasons = _detect_confounding(changed_texts)
         caveats.extend(conf_reasons)
+
+        # Structural CTA check + scope language vs ad copy language check across eligible deliveries
+        scopes_lang_map = (
+            data.scopes_for(request, eligible_only=False)
+            .set_index("scope_id")["language"]
+            .to_dict()
+        )
+        arm_ctas: set[str] = set()
+        arm_scope_langs: set[str] = set()
+        arm_copy_langs: set[str] = set()
+        for _, drow in grp.iterrows():
+            ad_meta = data.ad_metadata(str(drow["ad_id"]))
+            arm_ctas.add(str(ad_meta.get("cta") or "").strip())
+            sc_lang = str(scopes_lang_map.get(str(drow.get("scope_id") or ""), "") or "").strip()
+            arm_scope_langs.add(sc_lang)
+            arm_copy_langs.add(_detect_copy_language(str(ad_meta.get("ad_copy") or "")))
+        if len(arm_ctas) > 1:
+            confounded = True
+            caveats.append(f"cta_changed_between_arms:{sorted(arm_ctas)}")
+        if len(arm_scope_langs) > 1:
+            confounded = True
+            caveats.append(f"scope_language_mismatch_across_arms:{sorted(arm_scope_langs)}")
+        if len(arm_copy_langs) > 1:
+            scope_lang_str = ", ".join(sorted(l for l in arm_scope_langs if l)) or "unspecified"
+            caveats.append(
+                f"copy_language_varied_between_arms:{sorted(arm_copy_langs)}_in_scope_language({scope_lang_str})"
+            )
 
         arm_metrics: list[ArmMetrics] = []
         all_settled = True
@@ -231,12 +313,18 @@ def evaluate_ab_comparisons_for_request(
                 )
             )
 
-        # Strict fail-closed validity decision tree: valid_isolated requires verified assignment integrity.
+        # Strict fail-closed validity decision tree: valid_isolated requires >=2 comparable arms and verified assignment integrity.
         if contaminated:
             validity = "invalid_contaminated"
             status = "inconclusive"
             can_isolate = False
             can_pool = False
+        elif len(arm_metrics) < 2:
+            validity = "inconclusive_insufficient_arms"
+            status = "inconclusive"
+            can_isolate = False
+            can_pool = False
+            caveats.append("fewer_than_two_eligible_arms")
         elif not assignment_verified:
             validity = "inconclusive_unverified_assignment"
             status = "inconclusive"
@@ -267,8 +355,8 @@ def evaluate_ab_comparisons_for_request(
                 can_claim_isolated_lift=can_isolate,
                 can_pool_arms=can_pool,
                 has_ineligible_arm_delivery=has_ineligible,
-                varied=tuple(sorted(set(changed_texts))),
-                held_fixed=tuple(sorted(set(grp["held_fixed"].astype(str).tolist()))),
+                varied=_concise_summary_list(changed_texts),
+                held_fixed=_concise_summary_list(grp["held_fixed"].astype(str).tolist()),
                 caveats=tuple(sorted(set(caveats))),
                 arms=tuple(arm_metrics),
             )
@@ -416,7 +504,7 @@ def evaluate_peer_comparability(
         # 5. Incentive / bundled-offer treatment dimension
         has_bundled_offer = bool(
             re.search(
-                r"(\d+%\s*off|discount|cashback|free\s+delivery.*first\s+order|extra\s+₹|save\s+₹|\$\d+\s*off|deal)",
+                r"(\d+%\s*off|discount|cashback|free\s+delivery.*first\s+order|extra\s+₹|save\s+₹|\$\d+\s*off|\bdeal\b)",
                 ad_copy,
             )
         )

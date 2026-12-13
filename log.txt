@@ -287,3 +287,23 @@ Context:
 tool=Antigravity
 model=Gemini 4 Hydrogen (High)
 Branch=agent/development; Worktree=main; Parent Agent=none; TASK-004 complete locally, pushing tracked deliverables and verifying GitHub Actions CI.
+## 2026-12-13T12:24:59+05:30 Execute TASK-005 Claude Independent Audit Remediation
+
+User Prompt:
+Execute TASK-005 against baseline commit 1468844dc249f8ea5460fae454b360285b90511a on branch agent/development: reproduce every Claude audit finding (C1, H1-H4, M1-M12, Low) on real SQLite DBs and media assets, fix verified defects, preserve documented open caveats cleanly, run all tests and validations, update GEMINI_REVIEW.md, STATUS.md, and log.txt, regenerate submission artifacts cleanly without committing them to GitHub, commit and push tracked changes to origin/agent/development, and verify CI.
+
+Agent Response Summary:
+Reproduced and remediated all confirmed findings from Claude's independent audit, plus fixed an additional real snapshot-precedence bug in code/evidence.py on case_63 caught by the new independent SQLite evaluator. Re-ran full 500-row output.csv generation, independent SQLite evaluation (500/500 passed with 2 documented fail-closed caveats), all 37 sample validations (37/37 passed), and all 41 unit/regression tests (41/41 OK). Regenerated code.zip, chat_transcript.zip, output.csv, and submission-ready copies cleanly.
+
+Actions:
+- Inspected all 8 DailyObjects Stack Leatherette frames via multimodal read_file and updated code/media_observations.json (40 SHA-256 verified assets).
+- Updated code/policies.py & code/media_index.py: wired C1 creative rules (Chagee single-serve, Ramp provider/model + CTA, Cadbury USPS live booth, Renault consideration Learn More, DailyObjects single in-hand vs swipe gallery), added request-locked storefront check (case_639) and cohort adjudication bounds (case_642/643), enforced strict fail-closed classification across all 792 ad_limits rows (0 unrecognised), added live SHA-256 verification and read-only fallback, comma-safe pricing, and Dec->Jan deadline rollover.
+- Updated code/allocation.py & code/evidence.py: added documented H1 tie-break hierarchy (efficiency -> comparable settled secondary margin -> valid_isolated A/B winner -> clearances & language alignment -> outcomes -> scope/ad) and tightened _PARTIAL_WINDOW_TERMS so 'incomplete port' exclusion clauses do not downgrade signed reviews (case_63: 48 vs cumulative 88).
+- Updated code/comparisons.py: negation-aware contamination checks, >=2 eligible arms requirement, CTA/edition+destination confounding across all 98 comparisons (54 valid_isolated, 28 valid_full_variant_confounded, 11 pending_settlement, 5 invalid_contaminated), scope_language vs copy_language checks, concise varied/held_fixed lists, and word-boundary \bdeal\b peer regex.
+- Rebuilt code/reasoning.py & code/evaluation/main.py: fixed SQLite column mappings eliminating all literal None details (M1), fixed per-delivery spend citations (M2), used real video playback metrics for max drop-off segment recommendations, stated per-arm secondary outcomes, added 'What would change this decision:' rationale triggers, replaced circular evaluator imports with independent raw-SQLite recomputation, fixed trace-before-verdict ordering, and attributed Antigravity/Gemini honestly in usage_report.md.
+- Expanded CI workflow (.github/workflows/validate-evidence.yml) across Python 3.11/3.12 x pandas <3.0 / >=3.0 and extracted code.zip execution, added tests/__init__.py and tests/test_claude_audit_regressions.py (41/41 tests OK locally).
+
+Context:
+tool=Antigravity
+model=Gemini 4 Hydrogen (High)
+Branch=agent/development; Baseline=1468844dc249f8ea5460fae454b360285b90511a; ready to commit, push, and verify matrix CI.

@@ -7,7 +7,9 @@ import pandas as pd
 VALID_STATUSES = frozenset({"confirmed", "pending", "unavailable", "partial_window", "projected"})
 
 _PARTIAL_WINDOW_TERMS = (
-    "incomplete",
+    "final day is incomplete",
+    "incomplete window",
+    "is incomplete",
     "partial export",
     "partial window",
     "first six hours",

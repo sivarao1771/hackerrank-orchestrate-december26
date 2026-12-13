@@ -189,21 +189,33 @@ def save_media_manifest(root: Path, output_path: Path | None = None) -> Path:
 
 
 def load_or_build_media_manifest(root: Path, cache_path: Path | None = None) -> dict[str, Any]:
-    """Load cached media manifest if SHA-256 summary/path inventory matches, else rebuild."""
+    """Load cached media manifest only if paths AND SHA-256 digests match disk, else rebuild."""
     root = Path(root)
     target = cache_path or (root / "code" / "media_manifest.json")
+    media_dir = root / "dataset" / "media"
+    current_paths = (
+        sorted(p.relative_to(root / "dataset").as_posix() for p in media_dir.rglob("*") if p.is_file())
+        if media_dir.is_dir()
+        else None
+    )
     if target.is_file():
         cached = json.loads(target.read_text(encoding="utf-8"))
-        media_dir = root / "dataset" / "media"
-        current_paths = sorted(
-            p.relative_to(root / "dataset").as_posix()
-            for p in media_dir.rglob("*")
-            if p.is_file()
-        )
-        if sorted(cached.get("assets", {}).keys()) == current_paths:
+        cached_assets = cached.get("assets", {})
+        if current_paths is None:
             return cached
+        if sorted(cached_assets.keys()) == current_paths:
+            all_hashes_match = all(
+                cached_assets[rel].get("sha256") == _sha256(root / "dataset" / rel)
+                for rel in current_paths
+            )
+            if all_hashes_match:
+                return cached
     manifest = build_media_manifest(root)
-    target.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    try:
+        target.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError:
+        # Allow execution in read-only extracted bundles without crashing
+        pass
     return manifest
 
 

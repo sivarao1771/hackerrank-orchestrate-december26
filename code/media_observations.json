@@ -114,7 +114,8 @@
       "media_type": "image",
       "summary": "Graphic reading 'AI costs. Clearer ownership. See spend by team, project or key where available.' with cost-ownership table.",
       "features": {
-        "cost_ownership_breakdown": true
+        "cost_ownership_breakdown": true,
+        "provider_model_dimensions": false
       }
     },
     "media/ramp/ai-spend-visibility-29895819873336825.jpg": {
@@ -122,7 +123,8 @@
       "media_type": "image",
       "summary": "Graphic reading 'AI spend changed. Know why. Trace changes by provider and model.' without team/project/key ownership breakdown.",
       "features": {
-        "cost_ownership_breakdown": false
+        "cost_ownership_breakdown": false,
+        "provider_model_dimensions": true
       }
     },
     "media/renault/discover-kangoo-28046608111677272.jpg": {
@@ -206,9 +208,10 @@
         {
           "start_ms": 0,
           "end_ms": 6059,
-          "visual_summary": "Live performer opening (not silent graphic cut during first second).",
+          "visual_summary": "Live presenter Jeff in physical Postal Service booth holding purple 'Send a free gift secretly' board (not silent graphic cut).",
           "features": {
-            "silent_graphic_gift_promise_and_search": false
+            "silent_graphic_gift_promise_and_search": false,
+            "live_postal_booth_presenter_and_board": true
           }
         }
       ]
@@ -223,7 +226,8 @@
           "end_ms": 1500,
           "visual_summary": "00:00-00:01 silent purple graphic displays gift promise and 'Search Cadbury Secret Santa'.",
           "features": {
-            "silent_graphic_gift_promise_and_search": true
+            "silent_graphic_gift_promise_and_search": true,
+            "live_postal_booth_presenter_and_board": false
           }
         },
         {
@@ -231,7 +235,8 @@
           "end_ms": 10006,
           "visual_summary": "00:01-00:09 animated Santa segment.",
           "features": {
-            "silent_graphic_gift_promise_and_search": false
+            "silent_graphic_gift_promise_and_search": false,
+            "live_postal_booth_presenter_and_board": false
           }
         }
       ]
@@ -456,6 +461,78 @@
           }
         }
       ]
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-01.jpg": {
+      "sha256": "84641d7970479c13e695d05abef4b0bb6d8c64a00998f6b15059df7952253009",
+      "media_type": "image",
+      "summary": "Stack Leatherette cover card showing multiple colorways fanned out ('Stack Leatherette / A Finer Way To Stack').",
+      "features": {
+        "multiple_colorways_cover": true,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-02.jpg": {
+      "sha256": "0d227245fcc86225e28241b211894a9f5a5676819dad57b005e7756cc2893983",
+      "media_type": "image",
+      "summary": "Close-up navy Stack Leatherette case ('Simply Timeless / A Refined Silhouette of Rich Leatherette').",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-03.jpg": {
+      "sha256": "05e4be2f1dbec68878f5411224639ada6a65303067f853fdf3c183b93ec07953",
+      "media_type": "image",
+      "summary": "Real woman's hand holding the dark-red Stack Leatherette case with clearly visible camera cutout.",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": true
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-04.jpg": {
+      "sha256": "f5ee817aff5b5f85ed1ec9e50216cd99e9d1e5ef70a92f80224cd283325d1f22",
+      "media_type": "image",
+      "summary": "Macro camera-bezel detail ('Elevated Protection / Raised Camera Bezel For Everyday Protection').",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-05.jpg": {
+      "sha256": "9414d653e524076b956c1c3d8d7ae76eb603e9555f6ec33fefab3b640895a415",
+      "media_type": "image",
+      "summary": "Exploded camera-control layer diagram ('Always In Control / Intuitive Camera Control For Effortless Interaction').",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-06.jpg": {
+      "sha256": "884ef45ff76ae0fbcfbc14214a35d04346f57c4d3525d8c43cc3f8cf1177f47f",
+      "media_type": "image",
+      "summary": "Seated model hand holding black Stack Leatherette case.",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-07.jpg": {
+      "sha256": "7999716b2a3f99e5164a14b123ecd51f92bcbd6ee43fb1a3d0a50b5bf7928cb3",
+      "media_type": "image",
+      "summary": "Modular Stack accessories lineup ('Do More With Stack / Mix. Match. Make It Yours!').",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
+    },
+    "media/dailyobjects/stack-leatherette-fit-and-finish-2566306807184176-08.jpg": {
+      "sha256": "ed3d55f6e5c9ea4656bbd0a4962a2d7398817a4ec9e5b9f5407b3eb97405ef52",
+      "media_type": "image",
+      "summary": "Overhead shot of navy, dark-red, and black Stack Leatherette cases on red table.",
+      "features": {
+        "multiple_colorways_cover": false,
+        "real_hand_dark_red_case_camera_cutout": false
+      }
     }
   }
 }

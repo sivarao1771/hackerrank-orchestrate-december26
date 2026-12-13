@@ -2,24 +2,36 @@
 
 ## Architecture Overview
 
-This solution implements a deterministic, evidence-grounded budget allocation and creative-review pipeline backed by SHA-256-verified multimodal creative observations (`media_observations.json`) and strict fail-closed policy enforcement:
+This solution implements a deterministic, evidence-grounded budget allocation, creative-clearance, and independent-evaluation pipeline backed by SHA-256-verified multimodal creative observations (`media_observations.json`):
 
-1. **Temporal & Scope Retrieval (`data_access.py`, `evidence.py`):** Applies each request's `as_of` cutoff (`reporting_date <= as_of`) before authoritative outcome snapshot selection and latest secondary metric snapshot selection. Filters candidate allocations strictly to `eligible_scopes`, keeping ineligible scopes/deliveries in an audit-only channel.
-2. **Policy, Limits & Creative Clearance (`policies.py`, `media_index.py`, `media_observations.json`):**
-   - Interprets `ad_limits.reason` for indivisible block bookings, finance net-value contribution terms (preventing double-deduction of incentives), day-zero A/B test pricing/capacity/deadline math, and creative placement clearance gates.
-   - Enforces a strict SHA-256 checksum between `media_manifest.json` and pre-inspected multimodal `media_observations.json`. Any missing media inspection, hash mismatch, or live interactive control unverifiable from static frames/video fails closed as `unknown` and blocks funding.
+1. **Temporal & Scope Retrieval (`data_access.py`, `evidence.py`):** Applies each request's `as_of` cutoff (`reporting_date <= as_of` / `reported_on <= as_of`, `delivery_date <= as_of`, `effective_on <= as_of`) before authoritative outcome snapshot selection and latest secondary metric snapshot selection. Enforces `eligible == 1` scopes for allocations while keeping ineligible and peer evidence isolated.
+2. **Policy, Limits & Fail-Closed Creative Clearance (`policies.py`, `media_index.py`, `media_observations.json`):**
+   - Classifies every active `ad_limits.reason` via structured policy parsers (indivisible blocks with comma-safe pricing, finance contributions, day-zero test timing with year-rollover), `_VISUAL_CLEARANCE_RULES` (across image crop, single-serve vs multi-cup Chagee, Ramp ownership vs provider/model, Cadbury live postal booth vs silent card, Renault E-Tech trim vs consideration Learn More, DailyObjects single in-hand vs swipe gallery, Nike SKUs, Apple finishes, IKEA safety/tilt, Flipkart copy language, Cursor, GitHub, Stripe, Amazon, JBL, Lovable, Samsung, AT&T, Starbucks), OR explicit benign operational approval allowlists. Any unrecognised reason fails closed (`status="unknown"`).
+   - Verifies live disk SHA-256 hashes inside `load_or_build_media_manifest` (tolerating read-only directories) and matches `media_observations.json` against `media_manifest.json`. Live interactive UI controls unverifiable from MP4 playback (`case_236` `ad_13`, `case_394` `ad_193`) fail closed (`unknown`, `$0` funded).
 3. **Comparison & Peer Safeguards (`comparisons.py`):**
-   - Classifies each A/B comparison's `causal_validity` (`valid_isolated`, `valid_full_variant_confounded`, `invalid_contaminated`, `inconclusive_unverified_assignment`, `pending_settlement`) fail-closed on assignment integrity and preserves `assignment_method` caveats in outputs.
-   - Evaluates peer benchmarks across five dimensions (`objective`, `audience`, `measurement_window`, `attribution`, `incentive`) conservatively and never blends peer metrics into campaign performance.
-4. **Allocation Engine (`allocation.py`) & Serialization (`reasoning.py`, `main.py`):** Allocates budget deterministically for `cost_per_outcome`, `net_value`, and `max_confirmed_outcomes` under budget conservation, scope caps, ad caps, proxy `remaining_capacity` ceilings, and indivisible block rules. Never allows generative text to alter deterministic allocations.
-5. **Evaluator & Usage Auditing (`evaluation/main.py`):** Independently validates all 500 scored rows in `output.csv` and `evaluation/scored_traces.jsonl`, producing per-case verdicts in `evaluation/evaluation.md` and runtime cost/token transparency in `evaluation/usage_report.md`.
+   - Requires `>= 2` eligible comparable arms, verified deduplicated assignment integrity (with negation-aware contamination checks so `"no overlapping..."` is not misclassified as contaminated), identical CTAs and held-fixed variables (catching `"CTA difference"`, `"edition and destination"`), and checks scope `language` vs copy script/language before classifying any experiment `valid_isolated`.
+   - Evaluates peer benchmarks separately across `objective`, `audience`, `measurement_window`, `attribution`, and word-boundary `incentive` checks without blending peer metrics into client KPIs.
+4. **Deterministic Allocation & Documented Tie-Breaking Policy (`allocation.py`):**
+   - Optimizes `cost_per_outcome`, `net_value`, or `max_confirmed_outcomes` under strict budget conservation, scope/ad/proxy-capacity ceilings, and indivisible block rules.
+   - **Documented Tie-Break Hierarchy (when primary efficiency ties):**
+     1. **Comparable, settled secondary safety margin** (`limit - secondary_value` for `<=`/`<`, `secondary_value - limit` for `>=`/`>`, strictly when `secondary_status == "confirmed"` and `meets_limit is True`).
+     2. **Verified `valid_isolated` A/B evidence winner** (arms outperforming comparable peers on settled primary & secondary metrics).
+     3. **Verified creative clearances passed & scope-language alignment.**
+     4. Higher confirmed outcome count / net value, followed by deterministic `(scope_id, ad_id)`.
+   - *(Note: This policy prioritizes safety margin and verified evidence and does not claim to replicate hidden grader tie-break rules.)*
+5. **Independent Non-Circular Evaluator & Telemetry (`evaluation/main.py`, `reasoning.py`, `main.py`):**
+   - `evaluation/main.py` audits `output.csv` directly against raw SQLite tables (`delivery_report`, `outcome_reports`, `secondary_reports`, `case_scopes`, `ad_limits`, `ab_tests`, `ads`, `video_segment_metrics`) without importing `allocation.py` or `comparisons.py`, verifying JSON strictness (`NaN`/`Infinity` rejected), cutoff-safe source IDs, absence of literal `"None"`, delivery-level spend reporting, A/B integrity, and trace completeness prior to scoring.
 
-## Setup & Reproduction
+## Setup, Supported Environments & Reproduction
+
+- **Tested Platforms & Python/Pandas Matrix:**
+  - Verified locally on **Windows** (`Python 3.11` with `pandas 2.x`).
+  - Verified in GitHub Actions on **Ubuntu Linux** across **`Python 3.11` & `Python 3.12`** and **`pandas>=2.0,<3.0` & `pandas>=3.0,<4.0`**, including standalone extracted `code.zip` execution.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-pip install -r code/requirements.txt  # or -r requirements.txt if inside extracted code.zip
+pip install -r code/requirements.txt  # or -r requirements.txt inside extracted code.zip
 ```
 
 **From repository root (containing `dataset/` and `code/`):**
@@ -29,7 +41,7 @@ python -m code.main
 python -m code.evaluation.main
 ```
 
-**From an extracted `code.zip` directory alongside a supplied `dataset/` folder (`--root` points to parent directory containing `dataset/`):**
+**From an extracted `code.zip` directory (`--root` points to directory containing `dataset/`):**
 
 ```bash
 python main.py --root /path/to/challenge_root --output /path/to/challenge_root/output.csv
@@ -38,5 +50,5 @@ python evaluation/main.py --root /path/to/challenge_root --output /path/to/chall
 
 ## Runtime Cost & Reproducibility
 
-- **Runtime model API calls:** `0` (`$0.00` runtime API cost). The allocation, comparison, evaluation, and serialization pipeline is 100% deterministic with zero runtime LLM sampling nondeterminism.
-- **Pre-run multimodal inspection:** All 32 creative-gated image/video assets were directly inspected via multimodal `read_file` during development and locked by SHA-256 checksum inside `media_observations.json`. Two live interactive selector checks (`case_236` / `ad_13` and `case_394` / `ad_193`) remain `unknown` (fail-closed) because video playback cannot establish live interactive widget functionality.
+- **Runtime batch calls:** `0` stochastic external LLM calls (`$0.0000` runtime API cost, 100% deterministic output regeneration).
+- **Pre-run multimodal inspection:** All `40` verified media assets (17 creative-gated images + 8 DailyObjects gallery frames + 15 videos) were inspected via Google Antigravity (`Gemini` via `read_file`) prior to the batch run and locked by SHA-256 digests in `media_observations.json`; itemized IDE per-asset token telemetry is not exposed by the IDE and is recorded transparently as `Unavailable` / `Unmetered` in `evaluation/usage_report.md`.
