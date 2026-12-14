@@ -1,137 +1,111 @@
-# HackerRank Orchestrate - December 2026
+# Evidence-Grounded Marketing Campaign Allocator
 
-## Are the Campaigns Working?
+A deterministic Python decision-support pipeline built for the December 2026 HackerRank Orchestrate challenge, **“Are the Campaigns Working?”** The project evaluates campaign evidence at a request-specific cutoff, checks operational and creative constraints, allocates remaining budget, and independently evaluates the generated plans.
 
-Build an agent that tells a marketing agency where to spend its clients’ remaining campaign budgets.
+> **Project status:** Development is complete and archived for now. The HackerRank submission window closed before a submission was made. This repository is a completed, non-submitted project; it is not represented as an official entry or a winning solution.
 
-Across 30 client campaigns, decide which ads to fund, where to run them, and how much to spend. Use each client’s goal, the metric they need to protect, and the evidence available at the decision date.
+## What it does
 
-Inspect the copy, image, or video when it could change your recommendation. Use completed A/B comparisons to explain what the evidence supports, or propose a future test when the client needs more evidence.
+For each campaign request, the pipeline:
 
-Read [`problem_statement.md`](./problem_statement.md) for the complete challenge contract.
+1. Retrieves campaign, scope, delivery, outcome, secondary-metric, ad-limit, A/B-test, and video-segment evidence.
+2. Applies the request's `as_of` cutoff before selecting eligible evidence snapshots.
+3. Enforces scope eligibility, dated ad limits, capacity constraints, creative clearance, and the client's secondary-metric guardrail.
+4. Evaluates primary objectives such as cost per qualifying outcome, net value, and confirmed outcomes.
+5. Uses completed A/B comparisons only when assignment, arm count, audience, language, CTA, and other held-fixed conditions support the stated conclusion.
+6. Produces deterministic allocations, grounded creative recommendations, comparison findings or test proposals, evidence references, and a rationale explaining what could change the decision.
+7. Runs an independent evaluator against the underlying SQLite evidence rather than reusing the production allocation logic.
 
----
+Unsupported spend is left unallocated. Unknown creative clearance fails closed rather than being treated as approved.
 
-## Quick Start
+## Architecture
 
-Clone the repository and open it at the root.
+| Area | Main modules | Responsibility |
+| --- | --- | --- |
+| Data access | `code/data_access.py` | Loads source CSVs and SQLite tables; builds request-scoped evidence context. |
+| Evidence normalization | `code/evidence.py` | Applies temporal cutoffs, snapshot authority, settlement status, and denominator-safe metric calculations. |
+| Policy and creative clearance | `code/policies.py`, `code/media_index.py`, `code/media_observations.json` | Parses spend/fulfillment rules, verifies media hashes, and applies explicit fail-closed creative rules. |
+| Comparisons | `code/comparisons.py` | Checks A/B assignment integrity, eligible arms, confounders, language, and peer comparability. |
+| Allocation | `code/allocation.py` | Deterministic budget allocation under objective, eligibility, spend, capacity, and secondary-metric constraints. |
+| Reasoning and output | `code/reasoning.py`, `code/main.py` | Builds evidence-linked explanations and writes the scored CSV and traces. |
+| Independent evaluation | `code/evaluation/main.py` | Recomputes decision checks from source tables and validates the generated output. |
 
-```bash
-git clone https://github.com/interviewstreet/hackerrank-orchestrate-december26.git
-cd hackerrank-orchestrate-december26
-```
+See [the solution implementation guide](code/README.md), [the dataset evidence audit](docs/dataset-evidence-audit.md), and [the project handoff](docs/PROJECT_HANDOFF.md) for details.
 
-Start your AI coding tool from the repository root. Follow the per-turn logging format in [`AGENTS.md`](./AGENTS.md).
-
-Build your agent and evaluator in `code/`. Use the Python starter files or another language, and document your setup and run commands in your solution README.
-
-- Read the supplied files in `dataset/` and use the sample requests and worked plans to check your implementation.
-- Generate one campaign plan for each request in `dataset/marketing_requests.csv`. Write the generated file to `output.csv` in the repository root.
-- Run your evaluator on the agent traces for the scored requests and include the results in `code.zip`.
-
-After implementing the Python starter, run it with the command below.
-
-```bash
-python3 code/main.py
-```
-
-The blank template at [`dataset/output.csv`](./dataset/output.csv) shows the required header. Submit the `output.csv` generated at the repository root.
-
----
-
-## Dataset
-
-The supplied performance figures are synthetic. Each request is a separate client decision from the campaign archive. Use `case_id` to find the evidence for that request and `campaign_id` to find the shared brief.
-
-| File or folder | Contents |
-| --- | --- |
-| [`marketing_requests.csv`](./dataset/marketing_requests.csv) | 500 scored requests with decision dates, budgets, and metric rules |
-| [`sample_marketing_requests.csv`](./dataset/sample_marketing_requests.csv) | 37 sample requests |
-| [`sample_output.csv`](./dataset/sample_output.csv) | 37 worked plans matched to the sample requests by `case_id` |
-| [`campaign_briefs/`](./dataset/campaign_briefs/) | Goals, target audiences, success criteria, budgets, and deadlines for 30 campaigns |
-| [`ads.sqlite`](./dataset/ads.sqlite) | Client and competitor ad copy, call-to-action labels, and media paths |
-| [`media/`](./dataset/media/) | Creative assets referenced in the ad catalog |
-| [`case_scopes.sqlite`](./dataset/case_scopes.sqlite) | Markets, audiences, placements, eligibility, and scope caps |
-| [`delivery_report.sqlite`](./dataset/delivery_report.sqlite) | Ads that ran, delivery dates, impressions, engagement, and spend |
-| [`outcome_reports.sqlite`](./dataset/outcome_reports.sqlite) | Funnel counts and qualifying outcomes by reporting date |
-| [`secondary_reports.sqlite`](./dataset/secondary_reports.sqlite) | Secondary metric counts, denominators, and observation windows |
-| [`ad_limits.sqlite`](./dataset/ad_limits.sqlite) | Ad-specific spending and fulfillment limits |
-| [`ab_tests.sqlite`](./dataset/ab_tests.sqlite) | Completed A/B comparisons and the deliveries assigned to each arm |
-| [`video_segment_metrics.sqlite`](./dataset/video_segment_metrics.sqlite) | Playback and CTA engagement by timestamp range for selected videos |
-| [`output.csv`](./dataset/output.csv) | Blank submission template |
-
-See the [problem statement](problem_statement.md#input) for how to use the request fields and reporting cutoff.
-
----
-
-## Output
-
-Write `output.csv` with these columns in this exact order.
+## Repository layout
 
 ```text
-case_id,allocations_json,unallocated_budget_usd,decision_metrics_json,creative_recommendations_json,comparisons_json,evidence_refs_json,rationale
+.
+├── code/                  # Allocation engine, evidence, policies, comparisons, evaluator
+├── tests/                 # Unit and regression tests
+├── docs/                  # Dataset audit and project handoff
+├── .agent-bridge/         # Agent review and development status records
+├── .github/workflows/     # Automated validation matrix
+├── problem_statement.md   # Original challenge problem statement
+├── dataset/               # Challenge input pack, where present in this checkout
+└── log.txt                # Append-only development activity log
 ```
 
-Include exactly 500 data rows, one per scored `case_id`. Each plan gives the recommended ad variants, scopes, and amounts, plus the unallocated budget, supporting metrics and citations, and a brief rationale. Include a creative recommendation or A/B comparison where the request calls for one.
+## Reproduce locally
 
-Each `_json` column holds a JSON array of objects. Use `[]` for an empty array, `null` for a pending or undefined value, and `0` for a measured zero. Use the [JSON field guide](./dataset/output_json.md) as references.
+Use Python 3.11 or 3.12. The CI matrix covers pandas 2.x and 3.x.
 
----
-
-## Evaluation
-
-Scoring considers whether each plan uses eligible ads and placements, reconciles to the request budget, and supports the client’s objective and secondary limit. It also considers whether the metrics, creative recommendations, comparison findings or test proposals, citations, and rationale follow from the evidence available by `as_of`.
-
-Build and run an evaluator on your agent’s full scored run. Check how the agent retrieved evidence, reasoned about the available results, and reached its final decision. Include the following files in `code.zip`.
-
-```text
-evaluation/evaluation.md
-evaluation/usage_report.md
-```
----
-
-## Chat Transcript
-
-Keep an append-only `log.txt` beside `AGENTS.md`. Each turn should include `User Prompt`, `Agent Response Summary`, `Actions`, and `Context`. Mark any summaries, omissions, and redactions. Follow the [development transcript format](./AGENTS.md#development-transcript).
-
-Export the coding-agent sessions you used to build the solution into `agent-trace.zip`. Put it alongside `log.txt` at the root of `chat_transcript.zip`. Follow the [trace export instructions](./agent_trace_instructions.md).
-
-```text
-chat_transcript.zip
-├── log.txt
-└── agent-trace.zip
-```
-
----
-
-## Packaging and Submission
-
-| Item | Description |
-| --- | --- |
-| `code.zip` | Runnable agent, evaluator, and tools, plus prompts, dependencies, configuration templates, a solution README, scored agent traces, and both evaluation reports |
-| `output.csv` | Generated campaign plans for the 500 scored requests |
-| `chat_transcript.zip` | Development log and exported coding-agent session traces |
-
-Include setup instructions and commands to reproduce `output.csv` and the evaluator results in your solution README. Explain how your agent uses comparisons, how your evaluator reviews decisions, and any nondeterminism that affects reproducibility.
-
-From the repository root, archive the contents of `code/` so the reports land at `evaluation/evaluation.md` and `evaluation/usage_report.md` inside the ZIP. Follow the [Code ZIP instructions](SUBMISSION.md#code-zip) to exclude local files, and move any earlier `code.zip` aside before packaging.
-
-**macOS and Linux**
+From the repository root:
 
 ```bash
-(cd code && zip -r ../code.zip . -x '__pycache__/*' '*/__pycache__/*' '.venv/*' '*/.venv/*' 'node_modules/*' '*/node_modules/*')
+python -m venv .venv
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
+pip install -r code/requirements.txt
+python -m code.main
+python -m code.evaluation.main
+python -m code.validate_samples
+python -m unittest discover -s tests -v
 ```
 
-**Windows PowerShell**
+The challenge input data must be present in `dataset/`. The generation command writes `output.csv` and scored traces to the locations configured by the implementation. See [code/README.md](code/README.md) for standalone archive execution instructions.
 
-```powershell
-Compress-Archive -Path .\code\* -DestinationPath .\code.zip
-```
+## Validation record
 
-### Submit with Orchestrate MCP
+The final TASK-005 development report and GitHub Actions run recorded:
 
-1. Open the [December challenge](https://www.hackerrank.com/contests/hackerrank-orchestrate-december26/challenges/are-the-campaigns-working), click **Setup MCP**, and follow the instructions for your coding assistant. If prompted, sign in with the HackerRank account you registered with and authorize the connection.
-2. Open this repository in your assistant. When your solution is ready, ask **“Help me prepare my December Orchestrate submission.”** Your assistant can check the live requirements and help prepare `code.zip`, `output.csv`, and `chat_transcript.zip` using [SUBMISSION.md](SUBMISSION.md).
-3. Review the files, then ask **“Upload my prepared files and ask me before final submission.”** Check the file list and any warnings before confirming. After final submission, complete the AI interview before its deadline.
+- 500 scored requests generated and independently evaluated: **500 passed, 0 failed**.
+- 37 sample plans validated.
+- 41 unit and regression tests passed locally.
+- Four CI matrix jobs passed: Python 3.11 and 3.12, each with pandas 2.x and 3.x.
+- The independent evaluator caught and prompted correction of a real outcome-snapshot authority bug in `case_63`.
+- Runtime batch generation used zero external LLM API calls; runtime API cost was reported as $0. Development-time IDE model token telemetry was unavailable and is explicitly marked unmetered.
 
-You can also upload directly on the challenge page. See [Step 3 · Submit your work](https://help.hackerrank.com/articles/3728112689-hackerrank-orchestrate?lang=en#step-3-submit-your-work) for both options.
+These are the recorded development/CI results, not a claim of an official HackerRank score. See [the CI workflow](.github/workflows/validate-evidence.yml), [evaluation report](code/evaluation/evaluation.md), and [usage report](code/evaluation/usage_report.md).
+
+## Known limitations
+
+The implementation deliberately preserves conservative outcomes in unresolved cases:
+
+- Some interactive selector behavior cannot be verified from static video playback and remains blocked.
+- Certain storefront creatives remain blocked pending a suitable crop/clearance.
+- Historical unit-cost capacity is a proxy where the source does not provide a direct monetary cap.
+- Missing or incomplete reports are handled conservatively; pending, unavailable, and measured-zero values are not interchangeable.
+- Development-time IDE token counts are unavailable; they are not estimated or fabricated.
+
+The exact case-level caveats and audit history are documented in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md) and [docs/dataset-evidence-audit.md](docs/dataset-evidence-audit.md).
+
+## Development history
+
+The implementation progressed through five tracked work phases:
+
+- **TASK-001:** Dataset and evidence audit.
+- **TASK-002:** Temporal evidence access and snapshot normalization.
+- **TASK-003:** Deterministic allocation, policy parsing, comparisons, and media indexing.
+- **TASK-003.1:** Capacity, A/B validity, and peer-comparability hardening.
+- **TASK-004:** Full scored output pipeline, creative observations, evaluator, and packaging workflow.
+- **TASK-005:** Independent Claude audit remediation, additional regression tests, independent SQLite evaluation, and CI matrix hardening.
+
+The latest development commit at the time of project closure is [`b39719d`](https://github.com/sivarao1771/hackerrank-orchestrate-december26/commit/b39719d2ad672a7515c44b5d451b1ce64f4ce57a).
+
+## Scope and future work
+
+The repository is being left in a stable, reproducible state. No new challenge submission will be attempted. If development resumes later, start with the open caveats in [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md), verify the current data and outputs, and rerun the full test/evaluation pipeline before changing allocation behavior.
